@@ -12,7 +12,7 @@ Measured 27 Nov 2026 on a 2-core Intel Xeon 2.1 GHz container with no GPU and no
 
 - On **simulated** clips with known ground truth, the pipeline found every left item and raised no false alarms: precision 1.0, recall 1.0 (5 true alerts, 2 clips with nothing to find).
 - On **real** CAVIAR footage (4 clips), each clip gave exactly one correct item, checked by eye. That is a very small sample.
-- **Jacket recall on real footage is unknown.** No public dataset has labelled indoor jacket abandonment. It needs the staged shoot (WAI-267).
+- **One real staged clip** (black jacket on a couch, 4.5 min): the jacket was found and timed correctly; a couch patch uncovered by a moving blanket was a false positive, which the optional YOLOE check removed. One clip is not a recall figure.
 
 The simulated numbers show the logic is right end to end. They do not predict real-camera performance.
 
@@ -51,6 +51,27 @@ CAVIAR (CC BY-SA, 384×288, 2003) is the only freely licensed indoor left-bag fo
 
 Getting here took five detector fixes, each driven by a false alarm on this footage: the empty-room background, ghost healing, the lighting test, periodic re-checks and the glass-railing ignore zone (see the PR history). Four clips is not a benchmark. The frame-level XML ground truth in CAVIAR would allow a proper score; that harness is not written yet.
 
+## 2b. Real staged footage: the couch clip (1 clip)
+
+Filmed by the team on 28 Nov 2026: a phone held still, a black jacket left on a dark red blanket on a couch, the person walks away. 4 min 31 s, portrait, HDR.
+
+| What happened | FoundIt's answer |
+|---|---|
+| Jacket put down at about 0:20 | First seen at 0:20.4 |
+| Person leaves the shot at about 0:52 | Unattended onset estimated at 0:54 |
+| — | Confirmed "likely unattended" at 1:24 (detection delay 30 s, reported separately) |
+| Jacket stays until the end | "Still there when the recording ended" |
+| Sitting down pulled the blanket and uncovered a patch of couch | **False positive:** the patch was reported as a gray item left unattended |
+| With the optional YOLOE check on | Jacket confirmed as an item; the couch patch was not (YOLOE saw only "sofa"), so it was flagged and left out of answers |
+
+Search "I forgot my black jacket on the couch today" returned one result: the jacket, circled in red in the clip.
+
+Two smaller findings from this clip:
+- An image classifier (MobileNetV2, ImageNet) and the OpenAI vision check at low detail were also tried on the same two crops. Both failed: the classifier called the jacket "studio couch" and the patch "wallet", and the vision check called both "not an item". YOLOE was the only one of the three that separated them.
+- Clips 2–4 (owner stays, already there, owner comes back) were filmed but not processed before the deadline.
+
+This is one real clip. It shows the pipeline works on real phone footage and how fabric can fool it; it is not a recall figure.
+
 ## 3. Retrieval: text and photo
 
 All items from section 1 were put in one database (all dated 20 Nov 2026), then each was searched for.
@@ -80,7 +101,7 @@ Why top-1 is low: without an AI description, the detector knows "a gray thing", 
 
 ## 5. What is not measured yet
 
-- Real jacket footage (needs the staged shoot).
+- Real jacket footage beyond the one couch clip (clips 2–4 are filmed, not yet processed).
 - CAVIAR against its own XML ground truth.
 - AI caption accuracy on real API output.
 - Busy real scenes (crowded corridors, cafeterias).

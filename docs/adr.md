@@ -53,3 +53,13 @@ Short records of the choices that shape FoundIt, why they were made, and what wo
 **Decision.** The classroom clip is drawn by `tools/make_classroom_clip.py`, stamped "SIMULATED" in every frame, and its results are reported separately from real footage.
 
 **Why.** No public dataset has labelled indoor jacket abandonment. The simulation proves the logic end to end with known ground truth; only staged real footage (still to be filmed) can give real jacket recall.
+
+## ADR-8: An object detector checks, it does not name
+
+**Decision.** An optional YOLOE-11s detector (open vocabulary, ONNX, CPU) runs on each found item. If it finds no item overlapping the candidate, the observation gets `detector_below_threshold` and is left out of answers when real items match. Its class name is never stored as the item type.
+
+**Why.** On the first real staged clip a blanket pulled aside uncovered a patch of couch, which the change detector reported as a left item. YOLOE confirmed the jacket and saw only "sofa" on the patch. It also named the jacket "backpack", so its names are not trusted, only its "an item is here".
+
+**Cost.** 40 MB model, about 0.2 s per item. Ultralytics weights are AGPL-3.0, and the free Railway plan has 0.5 GB of memory, so it is off on the website and on by default only where the model file is present.
+
+**Revisit if** a permissively licensed open-vocabulary detector of similar quality is available, or the host has more memory.
