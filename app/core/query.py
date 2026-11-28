@@ -295,3 +295,41 @@ def looks_like_scene_question(text: str) -> bool:
     normalised = _normalise(text)
     scene_starts = ("what happened", "what was going on", "who was there")
     return normalised.startswith(scene_starts)
+
+
+# Found in testing: "نسيت شنطتي السوداء أمس" ("I forgot my black bag
+# yesterday") was not understood, because the parser reads English words.
+# Common Arabic words for items, colours, times and places are mapped to the
+# English words the parser knows; the reply is still written in Arabic.
+ARABIC_WORDS = [
+    (r"حقيبة ظهر|حقيبه ظهر|شنطة ظهر|شنطه ظهر", "backpack"),
+    (r"شنطتي|شنطة|شنطه|شنط|حقيبتي|حقيبة|حقيبه", "bag"),
+    (r"جاكيتي|جاكيت|جاكيته|جاكت|معطفي|معطف|جاكيتة", "jacket"),
+    (r"هودي|هودية", "hoodie"),
+    (r"مظلتي|مظلة|شمسية", "umbrella"),
+    (r"السوداء|سوداء|الأسود|الاسود|أسود|اسود|سودا", "black"),
+    (r"الرمادية|رمادية|الرمادي|رمادي|رصاصي|رصاصية", "gray"),
+    (r"الزرقاء|زرقاء|الأزرق|الازرق|أزرق|ازرق", "blue"),
+    (r"الحمراء|حمراء|الأحمر|الاحمر|أحمر|احمر", "red"),
+    (r"البيضاء|بيضاء|الأبيض|الابيض|أبيض|ابيض", "white"),
+    (r"الخضراء|خضراء|الأخضر|الاخضر|أخضر|اخضر", "green"),
+    (r"البني|بني|بنية", "brown"),
+    (r"البارحة|أمس|امس", "yesterday"),
+    (r"اليوم", "today"),
+    (r"الصباح|الصبح|صباحا", "this morning"),
+    (r"الفصل|فصل|الصف", "classroom"),
+    (r"الكنبة|كنبة|الكنب|الكنبه", "couch"),
+    (r"نسيت", "I forgot"),
+    (r"ضيعت|فقدت|ضاع|ضاعت", "I lost"),
+]
+
+
+def arabic_to_english(text: str) -> str:
+    """English search words for an Arabic message; other text is unchanged."""
+    if not re.search(r"[\u0600-\u06FF]", text):
+        return text
+    out = text
+    for pattern, english in ARABIC_WORDS:
+        out = re.sub(pattern, f" {english} ", out)
+    words = [w for w in out.split() if re.fullmatch(r"[A-Za-z']+", w)]
+    return " ".join(words) or text
