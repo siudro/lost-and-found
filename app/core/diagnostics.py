@@ -192,6 +192,10 @@ def check_disk(report: Report) -> None:
         free_mb = usage.free // (1024 * 1024)
         parts.append(f"{name}: {free_mb} MB free of {usage.total // (1024 * 1024)} MB")
         low = low or free_mb < 100
+    from app.core.pipeline import ffmpeg_threads
+
+    threads = ffmpeg_threads()
+    parts.append(f"video conversion threads: {'all cores' if threads == '0' else threads}")
     report.add(Check("disk", not low, "; ".join(parts)))
 
 

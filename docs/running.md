@@ -169,7 +169,7 @@ Guards: every clock time and number in a reply must appear in the search result,
 
 On the home page:
 
-1. **Add footage.** Upload a video, or click one of the real CAVIAR sample clips (the server downloads it). Processing runs in the background and the page shows progress. Uploads are limited to `MAX_UPLOAD_MB` (default 500). A playback copy (H.264, no audio) is kept on the volume under `media/`.
+1. **Add footage.** Upload a video, or click one of the real CAVIAR sample clips (the server downloads it). Processing runs in the background and the page shows progress. Uploads have no fixed size limit: the page sends the video in 8 MB pieces, and the real limit is free disk space, checked before the upload starts. `MAX_UPLOAD_MB` sets a cap if you want one. HDR phone video is tone-mapped to normal colours. Video conversion uses all cores on a normal computer and one thread on a small server (`FFMPEG_THREADS` overrides). A playback copy (H.264, no audio) is kept on the volume under `media/`.
 2. **Ask.** Example questions update to the day of the newest footage. Each match has a video player that jumps to the moment.
 
 Good test footage: a phone on a shelf, not moving, filming a room. Someone puts a bag or jacket down, stays a few seconds, walks out of view, and the camera keeps recording for at least 30 more seconds.

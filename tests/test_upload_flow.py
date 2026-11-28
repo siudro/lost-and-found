@@ -98,10 +98,25 @@ def test_unknown_or_finished_upload_is_refused(client):
     assert client.post("/api/uploads/../../etc/finish").status_code == 404
 
 
-def test_too_big_is_refused_before_uploading(client):
+def test_long_videos_are_accepted_when_the_disk_has_room(client, monkeypatch):
+    """Hours of footage are the point: no 500 MB cap by default."""
+    import collections
+
+    import app.main as main_module
+
+    usage = collections.namedtuple("usage", "total used free")
+    monkeypatch.setattr(main_module.shutil, "disk_usage", lambda p: usage(10**12, 0, 10**12))
+    r = client.post("/api/uploads", data={"filename": "three_hours.mov", "size": str(12 * 1024**3)})
+    assert r.status_code == 200, r.text
+
+
+def test_an_explicit_cap_is_still_honoured(client, monkeypatch):
+    import app.main as main_module
+
+    monkeypatch.setattr(main_module, "MAX_UPLOAD_BYTES", 500 * 1024 * 1024)
     r = client.post("/api/uploads", data={"filename": "big.mov", "size": str(600 * 1024 * 1024)})
     assert r.status_code == 413
-    assert "1080p" in r.json()["detail"]
+    assert "MAX_UPLOAD_MB" in r.json()["detail"]
 
 
 @needs_ffmpeg
@@ -136,7 +151,7 @@ def test_upload_that_cannot_fit_is_refused_up_front(client, monkeypatch):
     monkeypatch.setattr(main_module.shutil, "disk_usage", lambda p: usage(10**9, 9 * 10**8, 100 * 1024 * 1024))
     r = client.post("/api/uploads", data={"filename": "clip.mov", "size": str(200 * 1024 * 1024)})
     assert r.status_code == 507
-    assert "ran out of room" in r.json()["detail"]
+    assert "free disk space" in r.json()["detail"]
 
 
 def test_killed_conversion_says_out_of_memory(tmp_path, monkeypatch):
@@ -149,3 +164,26 @@ def test_killed_conversion_says_out_of_memory(tmp_path, monkeypatch):
                         lambda *a, **k: sp.CompletedProcess(a, -9, "", ""))
     with pytest.raises(pipeline.IngestError, match="out of memory"):
         pipeline.make_playback_copy(tmp_path / "in.mp4", tmp_path / "out.mp4")
+
+
+@needs_ffmpeg
+def test_hdr_phone_video_is_tone_mapped_to_normal_colour(tmp_path):
+    from app.core.pipeline import make_playback_copy, probe_color_transfer
+
+    hdr = tmp_path / "hdr.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=1280x720:rate=30", "-t", "2",
+                    "-c:v", "libx265", "-preset", "ultrafast", "-pix_fmt", "yuv420p10le",
+                    "-color_primaries", "bt2020", "-color_trc", "arib-std-b67", "-colorspace", "bt2020nc",
+                    "-x265-params", "log-level=error:colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc",
+                    str(hdr)], check=True, timeout=120)
+    assert probe_color_transfer(hdr) == "arib-std-b67"
+    out = make_playback_copy(hdr, tmp_path / "out.mp4")
+    assert probe_color_transfer(out) == "bt709"
+    assert probe_width(out) == 960
+
+
+def test_threads_follow_the_machine(monkeypatch):
+    from app.core.pipeline import ffmpeg_threads
+
+    monkeypatch.setenv("FFMPEG_THREADS", "3")
+    assert ffmpeg_threads() == "3"

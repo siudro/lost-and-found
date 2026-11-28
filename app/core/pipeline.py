@@ -190,29 +190,82 @@ def probe_creation_time(path: str | Path) -> datetime | None:
     return None
 
 
+HDR_TRANSFERS = {"smpte2084", "arib-std-b67"}  # PQ (HDR10, Dolby Vision) and HLG (iPhone)
+
+
+def probe_color_transfer(path: str | Path) -> str:
+    try:
+        result = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_transfer",
+             "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+            capture_output=True, text=True, timeout=60,
+        )
+        return result.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def ffmpeg_threads() -> str:
+    """Threads for converting video. All cores on a normal computer; one on
+    a small server, where many decoding threads can run out of memory and
+    get ffmpeg killed. FFMPEG_THREADS overrides (0 = all cores)."""
+    configured = os.environ.get("FFMPEG_THREADS")
+    if configured:
+        return configured
+    try:
+        limit = Path("/sys/fs/cgroup/memory.max").read_text().strip()
+        if limit != "max" and int(limit) < 2 * 1024**3:
+            return "1"
+    except (OSError, ValueError):
+        pass
+    # A cloud server with dozens of cores and no visible memory limit:
+    # stay modest rather than start a thread per core.
+    if (os.cpu_count() or 1) > 16:
+        return "2"
+    return "0"
+
+
 def make_playback_copy(source: str | Path, target: str | Path) -> Path:
     """Re-encode to H.264 MP4 that every browser can play and seek.
 
-    Audio is dropped: the project keeps audio off by default.
+    Audio is dropped: the project keeps audio off by default. HDR phone
+    video (HLG or PQ) is tone-mapped to normal colours, so colours look
+    right to people and to the colour naming, not washed out.
     """
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     # Phones record 30 or 60 frames a second; 15 is plenty for a fixed
     # camera, and encodes about a third faster into a smaller file.
-    scale = "scale='min(960,iw)':-2"
-    video_filter = f"fps=15,{scale}" if probe_fps(source) > 15.5 else scale
-    # One thread each for decoding, filtering and encoding, and a short
-    # look-ahead: a phone video decoded with many threads can use more
-    # memory than a small server has, and the kernel then kills ffmpeg.
-    result = subprocess.run(
-        [
-            "ffmpeg", "-v", "error", "-y", "-threads", "1", "-i", str(source), "-an",
-            "-filter_threads", "1", "-vf", video_filter, "-c:v", "libx264", "-preset", "veryfast",
-            "-threads", "1", "-x264-params", "rc-lookahead=10",
-            "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target),
-        ],
-        capture_output=True, text=True, timeout=1800,
-    )
+    steps = ["fps=15"] if probe_fps(source) > 15.5 else []
+    steps.append("scale='min(960,iw)':-2")
+    plain = ",".join(steps)
+    filters = [plain]
+    if probe_color_transfer(source) in HDR_TRANSFERS:
+        # Shrink first, then tone-map the small frames (cheap in memory).
+        tone = ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,"
+                "tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
+        filters.insert(0, f"{plain},{tone}")
+    threads = ffmpeg_threads()
+    try:
+        duration = probe_duration(source)
+    except IngestError:
+        duration = 0.0
+    timeout = max(1800, int(duration * 3))  # hours of footage take a while
+    result = None
+    for video_filter in filters:  # a build without zscale falls back to plain
+        result = subprocess.run(
+            [
+                "ffmpeg", "-v", "error", "-y", "-threads", threads, "-i", str(source), "-an",
+                "-filter_threads", "1" if threads == "1" else "0", "-vf", video_filter,
+                "-c:v", "libx264", "-preset", "veryfast", "-threads", threads,
+                "-x264-params", "rc-lookahead=10", "-crf", "26", "-pix_fmt", "yuv420p",
+                "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+                "-movflags", "+faststart", str(target),
+            ],
+            capture_output=True, text=True, timeout=timeout,
+        )
+        if result.returncode == 0 or result.returncode < 0:
+            break
     if result.returncode != 0:
         target.unlink(missing_ok=True)
         if result.returncode < 0 or not result.stderr.strip():
