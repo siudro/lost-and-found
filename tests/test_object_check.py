@@ -59,7 +59,7 @@ def test_box_helpers():
     assert len(kept) == 1 and kept[0].score == 0.9
 
 
-def test_flagged_items_rank_after_confirmed_ones():
+def test_flagged_items_are_left_out_when_real_ones_exist():
     from datetime import datetime, timezone
     from types import SimpleNamespace
 
@@ -84,4 +84,8 @@ def test_flagged_items_rank_after_confirmed_ones():
                             evidence_id=None, event_id=f"evt_{o}") for o, m in (("obs_a", 20), ("obs_b", 22))]
     service = ChatService(Store())
     ranked = service._rank(rows, parse("gray item", now=when))
-    assert [m.observation_id for m in ranked] == ["obs_b", "obs_a"]
+    # The couch patch is left out while there is a real item to show...
+    assert [m.observation_id for m in ranked] == ["obs_b"]
+    # ...and still found when it is all there is.
+    alone = service._rank(rows[:1], parse("gray item", now=when))
+    assert [m.observation_id for m in alone] == ["obs_a"]

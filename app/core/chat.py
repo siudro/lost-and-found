@@ -310,10 +310,17 @@ class ChatService:
             caption = observation.get("caption_text")
             crop = self.crop_url_for(row.observation_id) if self.crop_url_for else None
             box = self.box_for(row.observation_id) if self.box_for and media else None
-            scored.append((score, row, local, note, available, attrs, media, seek, caption, crop, box))
+            flagged = "detector_below_threshold" in (observation.get("uncertainty") or [])
+            scored.append((score, row, local, note, available, attrs, media, seek, caption, crop, box, flagged))
 
         scored.sort(key=lambda item: (-item[0], item[2]))
         scored = collapse_repeats(scored)
+        # Things the object detector says are not items (a couch patch a
+        # blanket uncovered) are left out when there is anything real to
+        # show. If they are all there is, they stay, with their note.
+        if any(not item[11] for item in scored):
+            scored = [item for item in scored if not item[11]]
+        scored = [item[:11] for item in scored]
         matches: list[Match] = []
         for rank, (score, row, local, note, available, attrs, media, seek, caption, crop, box) in enumerate(scored, start=1):
             if score <= 0:
