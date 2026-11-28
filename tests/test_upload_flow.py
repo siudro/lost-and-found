@@ -205,3 +205,27 @@ def test_the_same_video_uploaded_twice_is_listed_once(client, tmp_path):
     listed = [f["source_id"] for f in client.get("/api/footage").json()["footage"] if f["source_id"].startswith("src_upload")]
     assert listed == [sources[1]]
     assert any("uploaded before" in line for line in job["log"])
+
+
+def test_copies_of_one_item_from_repeat_uploads_show_once():
+    """Seen with real clips: one jacket, four uploads of the same video
+    (two trimmed), four results. One result, the copy that can circle it."""
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+
+    from app.core.chat import collapse_repeats
+
+    when = datetime(2026, 11, 28, 11, 22, 24, tzinfo=timezone.utc)
+    box = {"x": 0.0, "y": 0.53, "w": 0.19, "h": 0.08}
+
+    def entry(source, item_box, colour="black", at=when):
+        row = SimpleNamespace(source_id=source, state_at_event="likely_unattended", event_time=at)
+        return (1.0, row, "14:22", "", True, {"primary_color": colour}, "/m.mp4", 54, "", None, item_box)
+
+    scored = [entry("src_upload_20261128153811_de04", None), entry("src_upload_20261128155311_6571", None),
+              entry("src_upload_20261128165031_7034", box), entry("src_upload_20261128171843_3d2a", box),
+              entry("src_upload_20261128171843_3d2a", dict(box, x=0.6)),  # another item, same video
+              entry("src_upload_20261128180000_aaaa", None, colour="gray")]
+    kept = collapse_repeats(scored)
+    assert len(kept) == 3
+    assert kept[0][1].source_id == "src_upload_20261128171843_3d2a" and kept[0][10] == box
