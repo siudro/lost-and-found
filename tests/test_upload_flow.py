@@ -187,3 +187,21 @@ def test_threads_follow_the_machine(monkeypatch):
 
     monkeypatch.setenv("FFMPEG_THREADS", "3")
     assert ffmpeg_threads() == "3"
+
+
+@needs_ffmpeg
+def test_the_same_video_uploaded_twice_is_listed_once(client, tmp_path):
+    from tests.scenes import left_behind
+
+    clip = left_behind(tmp_path / "again.mp4")
+    sources = []
+    for _ in range(2):
+        with clip.open("rb") as handle:
+            r = client.post("/api/ingest", files={"file": ("again.mp4", handle, "video/mp4")},
+                            data={"recorded_at": "2026-11-28T11:00:00Z"})
+        job = wait(client, r.json()["job_id"])
+        assert job["status"] == "done", job.get("error")
+        sources.append(job["result"]["source_id"])
+    listed = [f["source_id"] for f in client.get("/api/footage").json()["footage"] if f["source_id"].startswith("src_upload")]
+    assert listed == [sources[1]]
+    assert any("uploaded before" in line for line in job["log"])
