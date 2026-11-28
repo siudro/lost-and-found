@@ -50,10 +50,31 @@ def _normalise(message: str) -> str:
     return " ".join(text.split())
 
 
+HANDOVER = re.compile(
+    r"\b(handed in|hand(ed)? it in|turned in|turn(ed)? it in|front desk|lost and found desk|"
+    r"reception|office|did (someone|anyone) (take|bring|return)|is it (at|with) (the )?(desk|staff))\b"
+)
+THANKS_START = re.compile(r"^(thanks|thank you|thank u|thx|ty|cheers|shukran)\b")
+
+
 def small_talk(message: str, suggestions: list[str]) -> Reply | None:
     """Return a reply for greetings, thanks, help and goodbyes, else None."""
     text = _normalise(message)
-    if not text or len(text) > 60:
+    if not text or len(text) > 80:
+        return None
+    if HANDOVER.search(text):
+        # Found in testing: "Was it handed in to the front desk?" went to the
+        # language model, which answered in French and off topic. A handover
+        # is a staff record, never something the footage can show.
+        return Reply(
+            "handover",
+            "I can't confirm that. Whether something reached the front desk is a staff "
+            "record, and the camera can't show it. What I can show is what the camera "
+            "recorded: the clip of the possible match. Please ask at the front desk, and "
+            "take the time from the clip with you.",
+            suggestions,
+        )
+    if len(text) > 60:
         return None
     if text in GREETINGS:
         return Reply(
@@ -73,13 +94,13 @@ def small_talk(message: str, suggestions: list[str]) -> Reply | None:
             "but not what kind of item something is, so always watch the clip.",
             suggestions,
         )
-    if text in THANKS:
+    if text in THANKS or (THANKS_START.match(text) and len(text.split()) <= 8):
         return Reply(
             "thanks",
             "You're welcome. If you find it, collect it from the front desk, since "
             "I can't confirm whether anyone has handed it in.",
             [],
         )
-    if text in BYES:
+    if text in BYES or text.startswith(("bye", "goodbye", "see you")):
         return Reply("bye", "Good luck. I hope you find it.", [])
     return None

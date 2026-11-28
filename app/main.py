@@ -38,6 +38,7 @@ from .ai.photo import decode as decode_photo
 from .core.conversation import small_talk
 from .core.detector import DetectorConfig
 from .core.diagnostics import provider_summary, run_checks
+from .core.query import arabic_to_english
 from .core.pipeline import (
     IngestError,
     SourceSpec,
@@ -302,9 +303,10 @@ def chat(payload: dict):
         if reply is not None:
             return {"conversation": reply.to_dict()}
         service = ChatService(store, media_url_for=media_url_for, crop_url_for=crop_url_for, box_for=item_box_for)
-        result = service.ask(text)
+        search = arabic_to_english(text)
+        result = service.ask(search)
         payload = result.to_dict()
-        if not looks_like_search(text, payload.get("query") or {}):
+        if not looks_like_search(search, payload.get("query") or {}):
             written = LLM.chat_reply(text)
             return {"conversation": {
                 "kind": "llm" if written else "steer",
