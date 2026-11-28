@@ -8,6 +8,7 @@ so a judge can use one and an engineer can prove the other.
 from __future__ import annotations
 
 import errno
+import hashlib
 import json
 import os
 import re
@@ -623,6 +624,9 @@ def _start_ingest(target: Path, filename: str, *, camera_id: str, location_label
 
     def work(log):
         log(TIME_NOTE[time_source])
+        replaced = replace_earlier_copy(target, source_id, kind)
+        if replaced:
+            log("this video was uploaded before; the earlier copy was replaced, so it is not listed twice")
         try:
             return ingest_file(
                 target,
@@ -640,6 +644,34 @@ def _start_ingest(target: Path, filename: str, *, camera_id: str, location_label
             target.unlink(missing_ok=True)
 
     return start_job(filename or "uploaded video", work)
+
+
+def fingerprint_dir() -> Path:
+    return media_dir() / "fingerprints"
+
+
+def video_fingerprint(path: Path) -> str:
+    """SHA-256 of the file: the same video uploaded twice has the same one."""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        while chunk := handle.read(4 * 1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def replace_earlier_copy(path: Path, source_id: str, kind: str) -> str | None:
+    """If this exact video was uploaded before, remove the earlier recording
+    so its items are not listed twice. Returns the replaced source id."""
+    if kind != "recorded_upload":
+        return None
+    folder = fingerprint_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    marker = folder / f"{video_fingerprint(path)}.txt"
+    earlier = marker.read_text().strip() if marker.exists() else ""
+    marker.write_text(source_id)
+    if earlier and earlier != source_id and SOURCE_ID.match(earlier) and remove_source(earlier):
+        return earlier
+    return None
 
 
 def _save_stream(read, target: Path) -> int:
@@ -941,6 +973,13 @@ def delete_footage(source_id: str):
     """Delete a recording, its playback copy and every record derived from it."""
     if not SOURCE_ID.match(source_id) or source_id.startswith("src_demo"):
         raise HTTPException(status_code=400, detail="that footage cannot be deleted here")
+    removed = remove_source(source_id)
+    if not removed:
+        raise HTTPException(status_code=404, detail="no such footage")
+    return {"deleted": source_id, "records_removed": removed}
+
+
+def remove_source(source_id: str) -> int:
     store = get_store()
     try:
         observation_ids = [o["observation_id"] for o in store.observations_for_source(source_id)]
@@ -952,9 +991,7 @@ def delete_footage(source_id: str):
         if OBS_ID.match(observation_id):
             (crops_dir() / f"{observation_id}.jpg").unlink(missing_ok=True)
             (crops_dir() / f"{observation_id}.json").unlink(missing_ok=True)
-    if not removed:
-        raise HTTPException(status_code=404, detail="no such footage")
-    return {"deleted": source_id, "records_removed": removed}
+    return removed
 
 
 def ingest_simulated(sample_id: str, log) -> dict:
