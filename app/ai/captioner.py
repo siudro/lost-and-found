@@ -12,6 +12,8 @@ Uses the shared LLMClient, so the daily call limit and cache apply.
 
 from __future__ import annotations
 
+import json
+
 import os
 import subprocess
 from dataclasses import dataclass
@@ -130,6 +132,17 @@ def max_captions() -> int:
         return 12
 
 
+def save_item_box(crops_dir: Path, view: ItemView) -> None:
+    """Where the item sits in the picture, as fractions of the frame, so the
+    player can circle it. Fractions survive the playback copy's resizing."""
+    x, y, w, h = view.bbox
+    fw, fh = view.work_size
+    if fw <= 0 or fh <= 0 or w <= 0 or h <= 0:
+        return
+    box = {"x": round(x / fw, 4), "y": round(y / fh, 4), "w": round(w / fw, 4), "h": round(h / fh, 4)}
+    (crops_dir / f"{view.observation_id}.json").write_text(json.dumps(box))
+
+
 def describe_items(llm, media: str | Path, views: list[ItemView], crops_dir: Path, log=None) -> dict[str, dict]:
     """Save a crop per item; with a key, describe up to CAPTIONS_PER_VIDEO of them."""
     log = log or (lambda line: None)
@@ -138,6 +151,7 @@ def describe_items(llm, media: str | Path, views: list[ItemView], crops_dir: Pat
     out: dict[str, dict] = {}
     budget = max_captions()
     for view in views:
+        save_item_box(crops_dir, view)
         frame = None
         # A seek can fail on some files (for example at the very end of an
         # MPEG stream): step back a little rather than lose the picture.

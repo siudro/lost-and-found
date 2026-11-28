@@ -80,6 +80,16 @@ def test_chunked_upload_end_to_end_with_retry(client, tmp_path):
     assert len(job["result"]["items"]) == 1
     # No time typed and none in the file: the phone's file date was used.
     assert any("file's date" in line for line in job["log"])
+    # The chat answer tells the player where to circle the item.
+    # The phone's file date (ms) is 28 Nov 2025 13:00 UTC, so the clip is from that day.
+    answer = client.post("/api/chat", json={"message": "Did anyone leave a gray bag on 28 November 2025?"}).json()["answer"]
+    box = answer["matches"][0]["item_box"]
+    assert set(box) == {"x", "y", "w", "h"} and 0 <= box["x"] < 1 and 0 < box["w"] < 0.5
+    # Deleting the footage removes the box with the picture.
+    source_id = job["result"]["source_id"]
+    assert client.delete(f"/api/footage/{source_id}").status_code == 200
+    import app.main as main_module
+    assert not list(main_module.crops_dir().glob("*.json"))
 
 
 def test_unknown_or_finished_upload_is_refused(client):
@@ -115,3 +125,27 @@ def test_playback_copy_caps_frame_rate_at_15(tmp_path):
     slow = make_clip(tmp_path / "slow.mp4", seconds=2)  # 10 fps stays 10
     assert round(probe_fps(make_playback_copy(fast, tmp_path / "f_out.mp4"))) == 15
     assert round(probe_fps(make_playback_copy(slow, tmp_path / "s_out.mp4"))) == 10
+
+
+def test_upload_that_cannot_fit_is_refused_up_front(client, monkeypatch):
+    import collections
+
+    import app.main as main_module
+
+    usage = collections.namedtuple("usage", "total used free")
+    monkeypatch.setattr(main_module.shutil, "disk_usage", lambda p: usage(10**9, 9 * 10**8, 100 * 1024 * 1024))
+    r = client.post("/api/uploads", data={"filename": "clip.mov", "size": str(200 * 1024 * 1024)})
+    assert r.status_code == 507
+    assert "ran out of room" in r.json()["detail"]
+
+
+def test_killed_conversion_says_out_of_memory(tmp_path, monkeypatch):
+    import subprocess as sp
+
+    from app.core import pipeline
+
+    monkeypatch.setattr(pipeline, "probe_fps", lambda p: 30.0)
+    monkeypatch.setattr(pipeline.subprocess, "run",
+                        lambda *a, **k: sp.CompletedProcess(a, -9, "", ""))
+    with pytest.raises(pipeline.IngestError, match="out of memory"):
+        pipeline.make_playback_copy(tmp_path / "in.mp4", tmp_path / "out.mp4")

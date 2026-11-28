@@ -13,7 +13,6 @@ import os
 import re
 import secrets
 import shutil
-import tempfile
 import threading
 import urllib.error
 import urllib.request
@@ -168,8 +167,14 @@ NO_ROOM = (
 
 
 def incoming_dir() -> Path:
-    """Scratch space for raw uploads while they are processed."""
-    return Path(os.environ.get("UPLOAD_TMP_DIR", tempfile.gettempdir())) / "foundit_incoming"
+    """Where a raw upload waits while it is converted.
+
+    On the volume (a real disk) by default: the container's temp folder can
+    be held in memory, and a 300 MB phone video there leaves no memory for
+    converting it. The raw file is deleted as soon as the small copy exists.
+    """
+    override = os.environ.get("UPLOAD_TMP_DIR")
+    return (Path(override) if override else media_dir()) / "incoming"
 
 
 def media_dir() -> Path:
@@ -182,7 +187,7 @@ def clear_leftover_uploads() -> int:
     """Raw uploads are deleted after processing, but a restart mid-job can
     leave one behind. Older versions also kept them on the volume."""
     removed = 0
-    for folder in (incoming_dir(), media_dir() / "incoming"):
+    for folder in {incoming_dir(), media_dir() / "incoming"}:
         if folder.is_dir():
             for leftover in folder.iterdir():
                 if leftover.is_file():
@@ -209,6 +214,18 @@ def crop_url_for(observation_id: str) -> str | None:
     if OBS_ID.match(observation_id) and (crops_dir() / f"{observation_id}.jpg").exists():
         return f"/media/crops/{observation_id}.jpg"
     return None
+
+
+def item_box_for(observation_id: str) -> dict | None:
+    """The item's place in the frame (fractions), for the player's circle."""
+    path = crops_dir() / f"{observation_id}.json"
+    if not OBS_ID.match(observation_id) or not path.exists():
+        return None
+    try:
+        box = json.loads(path.read_text())
+        return {k: float(box[k]) for k in ("x", "y", "w", "h")}
+    except (ValueError, KeyError, TypeError, OSError):
+        return None
 
 
 @app.get("/media/crops/{name}")
@@ -281,7 +298,7 @@ def chat(payload: dict):
         reply = small_talk(text, suggestions)
         if reply is not None:
             return {"conversation": reply.to_dict()}
-        service = ChatService(store, media_url_for=media_url_for, crop_url_for=crop_url_for)
+        service = ChatService(store, media_url_for=media_url_for, crop_url_for=crop_url_for, box_for=item_box_for)
         result = service.ask(text)
         payload = result.to_dict()
         if not looks_like_search(text, payload.get("query") or {}):
@@ -320,7 +337,7 @@ def chat_photo(photo: UploadFile = File(...), message: str = Form("")):
     text = search_text(message[:500], seen["description"])
     store = get_store()
     try:
-        service = ChatService(store, media_url_for=media_url_for, crop_url_for=crop_url_for)
+        service = ChatService(store, media_url_for=media_url_for, crop_url_for=crop_url_for, box_for=item_box_for)
         payload = service.ask(text).to_dict()
     finally:
         store.close()
@@ -438,6 +455,7 @@ def ingest_file(
     visibility: str,
     log=None,
     detector_config=None,
+    delete_original: bool = False,
 ) -> dict:
     """Process one video file and store everything it produces."""
     log = log or (lambda line: None)
@@ -453,6 +471,8 @@ def ingest_file(
     log("preparing the video")
     playback = make_playback_copy(media_path, media_dir() / f"{source_id}.mp4")
     if probe_width(media_path) > 960:
+        if delete_original:
+            media_path.unlink(missing_ok=True)  # free the space before analysing
         media_path = playback
     source = SourceSpec(
         source_id=source_id,
@@ -611,6 +631,7 @@ def _start_ingest(target: Path, filename: str, *, camera_id: str, location_label
                 clock=clock,
                 visibility=visibility,
                 log=log,
+                delete_original=True,
             )
         finally:
             target.unlink(missing_ok=True)
@@ -688,6 +709,9 @@ def upload_start(filename: str = Form("clip.mp4"), size: int = Form(0)):
         raise HTTPException(status_code=413, detail=TOO_BIG)
     uploads = incoming_dir()
     uploads.mkdir(parents=True, exist_ok=True)
+    # The raw video plus its small copy must fit on the disk at once.
+    if size and shutil.disk_usage(uploads).free < size + 60 * 1024 * 1024:
+        raise HTTPException(status_code=507, detail=NO_ROOM)
     suffix = Path(filename).suffix.lower()[:8] or ".mp4"
     if not re.fullmatch(r"\.[a-z0-9]{1,7}", suffix):
         suffix = ".mp4"
@@ -924,6 +948,7 @@ def delete_footage(source_id: str):
     for observation_id in observation_ids:
         if OBS_ID.match(observation_id):
             (crops_dir() / f"{observation_id}.jpg").unlink(missing_ok=True)
+            (crops_dir() / f"{observation_id}.json").unlink(missing_ok=True)
     if not removed:
         raise HTTPException(status_code=404, detail="no such footage")
     return {"deleted": source_id, "records_removed": removed}
