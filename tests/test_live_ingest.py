@@ -148,7 +148,7 @@ def test_a_full_disk_gives_a_clear_message_not_a_500(client, monkeypatch):
     r = client.post("/api/ingest", files={"file": ("a.mp4", b"x" * 10, "video/mp4")},
                     data={"recorded_at": "2026-11-20T06:00:00Z"})
     assert r.status_code == 507
-    assert "ran out of room" in r.json()["detail"]
+    assert "free disk space" in r.json()["detail"]
 
 
 def test_leftover_raw_uploads_are_cleared(client, tmp_path, monkeypatch):

@@ -161,8 +161,8 @@ def stats():
 
 
 NO_ROOM = (
-    "The server ran out of room for this video. Try a shorter clip, or set the "
-    "phone camera to 1080p, and upload again."
+    "There isn't enough free disk space on the server for this video. Free some "
+    "space (delete old footage on this page), or try a shorter clip."
 )
 
 
@@ -432,7 +432,10 @@ def job_status(job_id: str):
     return job
 
 
-MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_MB", "500")) * 1024 * 1024
+# No fixed size limit by default: hours of footage are the point. What
+# really limits an upload is free disk space, checked when it starts.
+# MAX_UPLOAD_MB caps it on purpose where needed.
+MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_MB", "200000")) * 1024 * 1024
 
 
 INGEST_KINDS = {"recorded_upload": "upload", "live_feed": "live", "replay": "replay"}
@@ -700,7 +703,7 @@ def ingest(
 UPLOAD_ID = re.compile(r"^src_upload_\d{14}_[0-9a-f]{4}$")
 CHUNK_LIMIT = 16 * 1024 * 1024
 UPLOADS: dict[str, Path] = {}
-TOO_BIG = "This video is larger than the upload limit. Try a shorter clip, or set the phone camera to 1080p."
+TOO_BIG = "This video is larger than the upload limit set on this server (MAX_UPLOAD_MB)."
 
 
 @app.post("/api/uploads")

@@ -737,7 +737,6 @@ async function uploadInPieces(file, onProgress) {
 $('upload').addEventListener('click', async () => {
   const out = $('uploadJob');
   if (!chosen) { out.innerHTML = '<div class="error">Choose a video first.</div>'; return; }
-  if (chosen.size > 500 * 1048576) { out.innerHTML = '<div class="error">This video is larger than 500 MB. Try a shorter clip, or set the phone camera to 1080p.</div>'; return; }
   setFootageBusy(true);
   progress(out, 'Uploading… 0%');
   try {
