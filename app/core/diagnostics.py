@@ -179,12 +179,11 @@ def check_disk(report: Report) -> None:
     """Free space where playback copies live (the volume) and where raw
     uploads wait (scratch). A full volume makes uploads fail."""
     import shutil
-    import tempfile
 
     volume = Path(os.environ.get("DATABASE_PATH", str(ROOT / "data" / "foundit.db"))).parent
-    scratch = Path(os.environ.get("UPLOAD_TMP_DIR", tempfile.gettempdir()))
+    scratch = Path(os.environ.get("UPLOAD_TMP_DIR") or str(volume))
     parts, low = [], False
-    for name, path in (("volume", volume), ("scratch", scratch)):
+    for name, path in (("volume", volume), ("uploads", scratch)):
         try:
             usage = shutil.disk_usage(path)
         except OSError:

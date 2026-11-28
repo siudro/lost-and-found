@@ -45,6 +45,7 @@ class Match:
     seek_to_s: float | None = None
     caption: str | None = None
     crop_url: str | None = None
+    item_box: dict | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -68,6 +69,7 @@ class Match:
             "seek_to_s": self.seek_to_s,
             "caption": self.caption,
             "crop_url": self.crop_url,
+            "item_box": self.item_box,
         }
 
 

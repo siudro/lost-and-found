@@ -150,7 +150,10 @@ def test_caption_budget_and_crops(tmp_path, monkeypatch):
     out = captioner.describe_items(llm, clip, views, tmp_path / "crops")
     assert len(t.calls) <= 2          # budget respected (cache may save more)
     assert set(out) <= {"obs_0", "obs_1", "obs_2"}
-    assert sorted(p.name for p in (tmp_path / "crops").iterdir()) == ["obs_0.jpg", "obs_1.jpg", "obs_2.jpg"]
+    assert sorted(p.name for p in (tmp_path / "crops").glob("*.jpg")) == ["obs_0.jpg", "obs_1.jpg", "obs_2.jpg"]
+    # Where each item sits, as fractions of the frame, for the player's circle.
+    box = json.loads((tmp_path / "crops" / "obs_0.json").read_text())
+    assert box == {"x": 0.25, "y": 0.25, "w": 0.1875, "h": 0.25}
 
 
 def test_crops_saved_without_a_key(tmp_path):

@@ -47,10 +47,12 @@ class ChatService:
         now_provider=None,
         media_url_for=None,
         crop_url_for=None,
+        box_for=None,
     ) -> None:
         self.store = store
         self.media_url_for = media_url_for
         self.crop_url_for = crop_url_for
+        self.box_for = box_for
         self.timezone_name = timezone_name
         self._now = now_provider or (lambda: datetime.now(timezone.utc))
 
@@ -303,11 +305,12 @@ class ChatService:
             media = self._media_for(row.source_id) if available else None
             caption = observation.get("caption_text")
             crop = self.crop_url_for(row.observation_id) if self.crop_url_for else None
-            scored.append((score, row, local, note, available, attrs, media, seek, caption, crop))
+            box = self.box_for(row.observation_id) if self.box_for and media else None
+            scored.append((score, row, local, note, available, attrs, media, seek, caption, crop, box))
 
         scored.sort(key=lambda item: (-item[0], item[2]))
         matches: list[Match] = []
-        for rank, (score, row, local, note, available, attrs, media, seek, caption, crop) in enumerate(scored, start=1):
+        for rank, (score, row, local, note, available, attrs, media, seek, caption, crop, box) in enumerate(scored, start=1):
             if score <= 0:
                 continue
             matches.append(Match(
@@ -330,5 +333,6 @@ class ChatService:
                 seek_to_s=seek if seek is not None else row.event_offset_s,
                 caption=caption,
                 crop_url=crop,
+                item_box=box,
             ))
         return matches

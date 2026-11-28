@@ -201,15 +201,25 @@ def make_playback_copy(source: str | Path, target: str | Path) -> Path:
     # camera, and encodes about a third faster into a smaller file.
     scale = "scale='min(960,iw)':-2"
     video_filter = f"fps=15,{scale}" if probe_fps(source) > 15.5 else scale
+    # One thread each for decoding, filtering and encoding, and a short
+    # look-ahead: a phone video decoded with many threads can use more
+    # memory than a small server has, and the kernel then kills ffmpeg.
     result = subprocess.run(
         [
-            "ffmpeg", "-v", "error", "-y", "-i", str(source), "-an",
-            "-vf", video_filter, "-c:v", "libx264", "-preset", "veryfast",
+            "ffmpeg", "-v", "error", "-y", "-threads", "1", "-i", str(source), "-an",
+            "-filter_threads", "1", "-vf", video_filter, "-c:v", "libx264", "-preset", "veryfast",
+            "-threads", "1", "-x264-params", "rc-lookahead=10",
             "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target),
         ],
         capture_output=True, text=True, timeout=1800,
     )
     if result.returncode != 0:
+        target.unlink(missing_ok=True)
+        if result.returncode < 0 or not result.stderr.strip():
+            raise IngestError(
+                "the server ran out of memory converting this video. Try a shorter clip, "
+                "or set the phone camera to 1080p."
+            )
         raise IngestError(f"could not prepare the video for playback: {result.stderr.strip()[:300]}")
     return target
 

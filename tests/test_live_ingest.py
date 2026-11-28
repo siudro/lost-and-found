@@ -113,13 +113,14 @@ def test_live_segment_is_stored_as_a_live_feed_on_the_ingestion_clock(client, tm
     assert len(job["result"]["items"]) == 1
 
 
-def test_raw_uploads_wait_on_scratch_disk_not_the_volume(client, tmp_path, monkeypatch):
+def test_raw_uploads_wait_on_a_real_disk(client, tmp_path, monkeypatch):
+    """Not the temp folder: on Railway it counts against memory."""
     import app.main as main_module
 
-    scratch = tmp_path / "scratch"
-    monkeypatch.setenv("UPLOAD_TMP_DIR", str(scratch))
-    assert main_module.incoming_dir() == scratch / "foundit_incoming"
-    assert main_module.media_dir() not in main_module.incoming_dir().parents
+    monkeypatch.delenv("UPLOAD_TMP_DIR", raising=False)
+    assert main_module.incoming_dir() == main_module.media_dir() / "incoming"
+    monkeypatch.setenv("UPLOAD_TMP_DIR", str(tmp_path / "scratch"))
+    assert main_module.incoming_dir() == tmp_path / "scratch" / "incoming"
 
 
 def test_a_full_disk_gives_a_clear_message_not_a_500(client, monkeypatch):
