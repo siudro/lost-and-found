@@ -289,6 +289,10 @@ class ChatService:
                 score += 0.1
             if row.is_worn:
                 score -= 1.0
+            if "detector_below_threshold" in (observation.get("uncertainty") or []):
+                # The object detector saw no item here (for example fabric
+                # that moved). Keep it findable, but after real items.
+                score -= 0.35
 
             local = (
                 row.event_time.astimezone(venue_zone(self.timezone_name)).strftime("%H:%M")

@@ -27,6 +27,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
+from .ai.object_check import ObjectChecker, apply_check, check_views
 from .ai.providers import PROVIDERS
 from .core.chat import ChatService
 from .ai.captioner import apply as apply_description
@@ -200,6 +201,7 @@ def clear_leftover_uploads() -> int:
 clear_leftover_uploads()
 
 LLM = LLMClient.from_env()
+CHECKER = ObjectChecker()
 
 SOURCE_ID = re.compile(r"^src_[a-z0-9_]+$")
 
@@ -511,6 +513,15 @@ def ingest_file(
         for result in results:
             for obs in result.observations:
                 obs.pop("_described", None)
+        if CHECKER.enabled:
+            log("checking each item with the object detector")
+            checks = check_views(CHECKER, media_path, views, log=progress)
+            done = set()
+            for result in results:
+                for obs in result.observations:
+                    if obs["observation_id"] in checks and id(obs) not in done:
+                        apply_check(obs, checks[obs["observation_id"]])
+                        done.add(id(obs))
     source.playback_path = str(playback)
 
     store = get_store()
