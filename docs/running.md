@@ -218,3 +218,12 @@ python tools/live_ingest.py rtsp://USER:PASS@CAMERA-IP/stream \
 ffmpeg cuts the stream into 10-minute segments (no re-encoding) named by their UTC start time. Each finished segment is posted to `POST /api/ingest` with `kind=live_feed`, stored on the ingestion clock, and processed exactly like an upload. To demo the live path with a file, add `--replay`: the file is read at real speed and posted with `kind=replay`.
 
 Limits: segments are processed independently, so an item still lying there when a new segment starts is part of that segment's background. It stays searchable from the segment where it was put down, but a pickup in a later segment is not seen. Carrying track state across segments is the next step.
+
+# Optional object detector (YOLOE)
+
+FoundIt can double-check each found item with an open-vocabulary object detector (YOLOE-11s, prompted with item names such as "jacket" and "backpack", plus "sofa", "pillow" and "blanket" so furniture gets its own label). It runs on CPU in about 0.2 s per item through onnxruntime.
+
+- **On:** put `models/yoloe.onnx` and `models/yoloe.json` in place (`python tools/export_detector.py` makes them; it needs `ultralytics` once). The readiness page shows `object_detector: on`.
+- **What it changes:** an item the detector does not confirm gets the uncertainty `detector_below_threshold` and the note "may be furniture or fabric that moved", and ranks after confirmed items. Nothing is deleted. The detector's class name is never used as the item type, because it names clothes badly (a jacket can come back as "backpack").
+- **Tested on:** the real couch clip. The black jacket was confirmed (the detector called it "backpack"), and the couch patch revealed by the moving blanket was flagged (the detector only saw "sofa"). The computer-drawn classroom jacket is *not* recognised and gets flagged, because it is a drawing.
+- **Off on the live website:** the model is not in Git or the Docker image (size and the AGPL-3.0 licence of Ultralytics weights).

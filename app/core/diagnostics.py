@@ -199,6 +199,21 @@ def check_disk(report: Report) -> None:
     report.add(Check("disk", not low, "; ".join(parts)))
 
 
+def check_detector(report: Report) -> None:
+    """The optional object detector that double-checks each found item."""
+    from app.ai.object_check import ObjectChecker, model_path
+
+    path = model_path()
+    if not path.exists():
+        report.add(Check("object_detector", True, "off: no model file (run tools/export_detector.py to add one)"))
+        return
+    checker = ObjectChecker(path)
+    if checker.enabled:
+        report.add(Check("object_detector", True, f"on: {path.name}, {len(checker.items)} item names"))
+    else:
+        report.add(Check("object_detector", False, f"{path.name} found but could not be loaded (is onnxruntime installed?)"))
+
+
 def check_fixtures(report: Report) -> None:
     fixture_dir = ROOT / "fixtures"
     required = [
@@ -297,6 +312,7 @@ def run_checks() -> Report:
     check_schemas(report)
     check_storage(report)
     check_disk(report)
+    check_detector(report)
     check_fixtures(report)
     check_jinja(report)
     check_providers(report)
