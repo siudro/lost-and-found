@@ -115,7 +115,8 @@
     .no-video { padding: 18px 16px; background: var(--gray-soft); color: var(--muted); font-size: 15px; }
 
     .others { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-    .others h3 { font-size: 15px; margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .others summary { font-size: 15px; font-weight: 600; padding: 12px 16px; cursor: pointer; }
+    .others[open] summary { border-bottom: 1px solid var(--line); }
     .row { padding: 10px 16px; border-bottom: 1px solid var(--line); }
     .row:last-child { border-bottom: 0; }
     .row-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -474,7 +475,9 @@ function monitor(url, seek, stampText, box) {
   const id = `player${++playerCount}`;
   const start = Math.max(0, (Number(seek) || 0) - 3);
   const ok = box && [box.x, box.y, box.w, box.h].every(Number.isFinite);
-  const data = ok ? ` data-box="${esc(JSON.stringify(box))}" data-ring-from="${start}"` : '';
+  // The clip starts 3 s early; the circle comes on at the moment itself,
+  // when the owner has walked away and the item is in plain view.
+  const data = ok ? ` data-box="${esc(JSON.stringify(box))}" data-ring-from="${Number(seek) || 0}"` : '';
   return {id, html: `<div class="monitor">
     <video id="${id}" controls playsinline preload="metadata" src="${esc(url)}#t=${start}"${data}></video>
     ${ok ? '<div class="ring" aria-hidden="true"></div><div class="ring-label" role="status">The item is circled in red</div>' : ''}
@@ -493,7 +496,7 @@ function placeRing(video) {
   const box = JSON.parse(video.dataset.box);
   const from = Number(video.dataset.ringFrom) || 0;
   const t = video.currentTime;
-  const show = t >= from - 0.5 && t <= from + RING_SECONDS;
+  const show = t >= from + 0.5 && t <= from + 0.5 + RING_SECONDS;
   const ew = video.clientWidth, eh = video.clientHeight;
   const scale = Math.min(ew / video.videoWidth, eh / video.videoHeight);
   const pw = video.videoWidth * scale, ph = video.videoHeight * scale;
@@ -533,7 +536,8 @@ function renderAnswer(a) {
   if (matches.length) {
     html += evidenceCard(matches[0]);
     if (matches.length > 1) {
-      html += `<div class="others"><h3>Other possible matches</h3>${matches.slice(1, 8).map(rowHtml).join('')}</div>`;
+      const more = matches.slice(1, 8);
+      html += `<details class="others"><summary>Show ${more.length} other possible match${more.length === 1 ? '' : 'es'}</summary>${more.map(rowHtml).join('')}</details>`;
     }
   }
   if (a.clarifying_question) html += `<p><b>${esc(a.clarifying_question)}</b></p>`;

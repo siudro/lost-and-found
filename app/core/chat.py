@@ -309,6 +309,7 @@ class ChatService:
             scored.append((score, row, local, note, available, attrs, media, seek, caption, crop, box))
 
         scored.sort(key=lambda item: (-item[0], item[2]))
+        scored = collapse_repeats(scored)
         matches: list[Match] = []
         for rank, (score, row, local, note, available, attrs, media, seek, caption, crop, box) in enumerate(scored, start=1):
             if score <= 0:
@@ -336,3 +337,46 @@ class ChatService:
                 item_box=box,
             ))
         return matches
+
+
+def _same_moment(a, b) -> bool:
+    """Two sightings from different recordings that are really one item:
+    the same video uploaded twice, or a trimmed copy of it. Same colour and
+    state, the same moment (within 5 s), and the same place in the frame
+    when both places are known."""
+    row_a, row_b = a[1], b[1]
+    if row_a.source_id == row_b.source_id:
+        return False
+    if (a[5].get("primary_color"), row_a.state_at_event) != (b[5].get("primary_color"), row_b.state_at_event):
+        return False
+    def moment(value):
+        return value if isinstance(value, datetime) else parse_timestamp(str(value))
+
+    try:
+        gap = abs((moment(row_a.event_time) - moment(row_b.event_time)).total_seconds())
+    except (TypeError, ValueError):
+        return False
+    if gap > 5:
+        return False
+    box_a, box_b = a[10], b[10]
+    if box_a and box_b:
+        ca = (box_a["x"] + box_a["w"] / 2, box_a["y"] + box_a["h"] / 2)
+        cb = (box_b["x"] + box_b["w"] / 2, box_b["y"] + box_b["h"] / 2)
+        return abs(ca[0] - cb[0]) < 0.1 and abs(ca[1] - cb[1]) < 0.1
+    return True
+
+
+def collapse_repeats(scored: list) -> list:
+    """Keep one entry per real item. Of the copies, keep the one that can
+    circle the item (it has a place in the frame) and then the newest."""
+    kept: list = []
+    for entry in scored:
+        for i, other in enumerate(kept):
+            if _same_moment(entry, other):
+                better = (entry[10] is not None, entry[1].source_id) > (other[10] is not None, other[1].source_id)
+                if better:
+                    kept[i] = (other[0],) + entry[1:]  # keep the rank's score, take the better copy
+                break
+        else:
+            kept.append(entry)
+    return kept
