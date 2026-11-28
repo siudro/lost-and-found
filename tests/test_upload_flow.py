@@ -174,7 +174,8 @@ def test_hdr_phone_video_is_tone_mapped_to_normal_colour(tmp_path):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=1280x720:rate=30", "-t", "2",
                     "-c:v", "libx265", "-preset", "ultrafast", "-pix_fmt", "yuv420p10le",
                     "-color_primaries", "bt2020", "-color_trc", "arib-std-b67", "-colorspace", "bt2020nc",
-                    "-x265-params", "log-level=error", str(hdr)], check=True, timeout=120)
+                    "-x265-params", "log-level=error:colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc",
+                    str(hdr)], check=True, timeout=120)
     assert probe_color_transfer(hdr) == "arib-std-b67"
     out = make_playback_copy(hdr, tmp_path / "out.mp4")
     assert probe_color_transfer(out) == "bt709"
