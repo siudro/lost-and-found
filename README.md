@@ -26,6 +26,8 @@ No keys, GPU or model downloads are needed. Set `LLM_API_KEY` (an OpenAI key) to
    - plays each match from the right second.
 4. **Searches by photo.** Press the camera button and upload a picture of the item. The photo is never stored.
 5. **Takes live cameras.** `tools/live_ingest.py` cuts a camera stream into segments and sends them through the same path as an upload.
+6. **Circles the item.** Each clip opens with the found item circled in red, so you can spot it at once.
+7. **Double-checks with YOLO (optional).** A YOLOE object detector confirms each found thing is an item, so fabric or furniture that moved is left out.
 
 ## What makes it different
 
@@ -48,10 +50,11 @@ These are summarised from `docs/evaluation.md`. Every number comes from a run.
 | 7 simulated clips with known ground truth, including a 10-minute classroom | precision 1.0, recall 1.0, 0 false alarms |
 | Onset error / detection delay | +3 to +13 s / 30 s, reported separately |
 | 4 real CAVIAR clips (CC BY-SA), checked by eye | 4 of 4 correct, one item each (small sample) |
+| 1 real staged clip (black jacket on a couch, 4.5 min, phone) | jacket found, timed right; one false positive (couch patch uncovered by a blanket), removed by the optional YOLOE check |
 | Retrieval, right item in top 3 | text 5/5, photo by colour only 5/5 |
 | Speed | 11–13× real time on CPU, about 300 MB of memory |
 
-**Not measured yet:** real jacket footage, which needs the staged shoot. No public dataset has labelled indoor jacket abandonment.
+**Not measured yet:** recall on real jacket footage beyond one clip. No public dataset has labelled indoor jacket abandonment.
 
 ## Status
 
@@ -67,8 +70,11 @@ These are summarised from `docs/evaluation.md`. Every number comes from a run.
 | Versioned prompts (`prompts/`) | built |
 | Evaluation harness (`tools/evaluate.py`) | built for simulated clips; CAVIAR XML scoring not yet |
 | CI (GitHub Actions) and Railway auto-deploy | built |
+| Red circle around the item in its clip; one result per real item | built |
+| Long and HDR phone videos (chunked upload, no fixed size cap, tone-mapping) | built; on the free Railway plan the 0.43 GB disk limits uploads |
+| Optional YOLOE object detector double-checking each item | built; on when `models/yoloe.onnx` exists (local), off on Railway |
 | SAM segmentation | not enabled |
-| Staged real jacket footage | still to be filmed |
+| Staged real jacket footage | clip 1 processed; clips 2–4 filmed, not processed |
 
 Check yourself: `python tests/validate_fixtures.py`, `python tests/test_rules_catch_violations.py`, `python -m pytest`.
 
