@@ -14,11 +14,11 @@ It is a lost and found desk — for one specific place, a school — where the p
 
 A student types:
 
-> *"Have you seen a gray jacket? I lost it yesterday."*
+> *"Have you seen a jacket? I lost it yesterday."*
 
 and gets back:
 
-> *Possible match at 09:19. The closest is a gray jacket draped over a chair by the window at 09:19 that was left unattended. Caveat: the camera was not recording for part of that period. No staff intake record exists for this item, so whether it reached the front desk cannot be verified from the footage.*
+> *Possible match at 09:19. The closest is a jacket draped over a chair by the window at 09:19 that was left unattended. Caveat: the camera was not recording for part of that period. No staff intake record exists for this item, so whether it reached the front desk cannot be verified from the footage.*
 
 ### Why this is specific and small
 
@@ -60,7 +60,7 @@ The gap is not that cameras are missing. The gap is that footage is only usable 
 Existing tools do not close this gap:
 
 - **Camera vendor search** (Verkada, Hikvision AcuSeek, Rhombus) returns *matching snapshots*. It does not know whether the item was abandoned, when, or whether its owner is still standing beside it.
-- **TwelveLabs, Azure Video Indexer, Spot AI, Svid** are general video-AI platforms. They find "a gray jacket on a chair"; none has a notion of unattended onset or staff handover. Azure's face recognition is the opposite of what a school should run.
+- **TwelveLabs, Azure Video Indexer, Spot AI, Svid** are general video-AI platforms. They find "a jacket on a chair"; none has a notion of unattended onset or staff handover. Azure's face recognition is the opposite of what a school should run.
 - **Sighti** (Riyadh, verified) turns CCTV into operations analytics for restaurants. Its focus is compliance, not lost property — but it is evidence that local venues already buy camera AI.
 
 What is missing is not another general video search. It is the **specific judgement**: this item appeared, it stopped being attended, here is the second it happened, and here is what I cannot tell you.
@@ -129,7 +129,7 @@ These are real defects found by running the system, not hypotheticals.
 
 **Error 1 — the date parser silently fell back to today.**
 
-Asked *"gray jacket, 20 November 2026"*, the parser did not recognise the format and defaulted to today. The app then answered *"no footage available"* — technically true and completely useless.
+Asked *"jacket, 20 November 2026"*, the parser did not recognise the format and defaulted to today. The app then answered *"no footage available"* — technically true and completely useless.
 
 *Fix:* explicit date parsing for five formats (`20 November 2026`, `20 Nov 2026`, `November 20 2026`, `2026-11-20`, `20/11/2026`), including ordinal suffixes. A regression test pins all of them.
 
@@ -193,7 +193,7 @@ From `tools/evaluate.py`, 27 November 2026, 2-core Xeon container, no GPU.
 | Right item in top 3 | 5 / 5 | 5 / 5 |
 | Median search time | 0.6 ms | 0.6 ms |
 
-Top-1 is low because without an AI description the detector knows "a gray thing", not "a gray jacket". Three of five items are gray and tie. The system shows all of them with clips rather than guessing — which is the intended behaviour, not a defect.
+Top-1 is low because without an AI description the detector knows only a coarse colour and shape, not whether the item is a jacket or a bag. Several items look similar and tie. The system shows all of them with clips rather than guessing — which is the intended behaviour, not a defect.
 
 **Speed:** 11.2–12.9× real time. A 10-minute classroom clip processes in about 54 seconds. Peak memory 304 MB. No GPU.
 
@@ -204,7 +204,7 @@ Top-1 is low because without an AI description the detector knows "a gray thing"
 ### Practical
 
 - **Jacket recall on real footage is unknown.** No public dataset has labelled indoor jacket abandonment. CAVIAR (CC BY-SA, 2003, 384×288) has bags, not garments. The staged jacket shoot has not been filmed. Any claim about real jacket performance would be unsupported.
-- **The detector knows shape, not identity.** It reports "a gray thing", not "a gray jacket", unless a captioning key is set.
+- **The detector knows shape, not identity.** It reports a stationary region with a rough colour, not "a jacket", unless a captioning key is set.
 - **Four real clips is not a benchmark.** CAVIAR results were checked by eye, not scored against its XML ground truth — that harness is not written.
 - **Simulated footage tests logic, not reality.** Lighting, occlusion and clutter in a real classroom are harder than the synthetic clips.
 - **Live ingest does not carry track state across segments yet.**
@@ -224,7 +224,7 @@ Top-1 is low because without an AI description the detector knows "a gray thing"
 
 Each item answers a limitation above.
 
-**Closed the jacket-recall gap** — film the staged benchmark (one consenting adult, gray hoodie on a chair, walked away from, 3–4 minutes; plus a similar attended jacket as a decoy, an item present at clip start, and a return-and-collect). Split evaluation by recording session. This is the single highest-value next step, because it is the only way to report a real number.
+**Closed the jacket-recall gap** — film the staged benchmark (one consenting adult, a jacket on a chair, walked away from, 3–4 minutes; plus a similar jacket that stays attended as a decoy, an item present at clip start, and a return-and-collect). Split evaluation by recording session. This is the single highest-value next step, because it is the only way to report a real number.
 
 **Score CAVIAR properly** — the frame-level XML ground truth already exists. A harness that scores precision and recall against it would turn four eyeballed clips into a measured baseline.
 
