@@ -54,6 +54,24 @@ HANDOVER = re.compile(
     r"\b(handed in|hand(ed)? it in|turned in|turn(ed)? it in|front desk|lost and found desk|"
     r"reception|office|did (someone|anyone) (take|bring|return)|is it (at|with) (the )?(desk|staff))\b"
 )
+# Questions about FoundIt itself, not searches. Found after submission:
+# "how can you tell when footage was recorded" went to the search and got
+# "No footage available for that period".
+ABOUT_TIME = re.compile(
+    r"\b(how (can|do|does) (you|it|foundit) (tell|know|find out|work out|get)|how is|where does .* come from)\b"
+    r".*\b(when|time|date|day)\b.*\b(recorded|filmed|footage|video|recording|clip)s?\b"
+    r"|\b(when|what time) (was|is) (the |this |my )?(footage|video|recording|clip) (recorded|filmed|made|taken)\b"
+)
+ABOUT_PRIVACY = re.compile(
+    r"\b(do|does|can|will) (you|it|foundit) (recogni[sz]e|identify|know|see|track|store|save|keep|record)"
+    r" (faces?|people|who|names?|students?|my photo|photos?|audio|sound|voices?)\b"
+    r"|\b(is it|is this|is foundit) (private|safe|secure)\b"
+)
+ABOUT_HOW = re.compile(
+    r"^(how (does|do) (it|you|foundit|this) (work|search|find (things|items|stuff)|detect)|"
+    r"how do you (know|find|see) (what|where|if)|what can't you do|what are your limits|"
+    r"how accurate are you|how accurate is it)\b"
+)
 THANKS_START = re.compile(r"^(thanks|thank you|thank u|thx|ty|cheers|shukran)\b")
 
 
@@ -72,6 +90,35 @@ def small_talk(message: str, suggestions: list[str]) -> Reply | None:
             "record, and the camera can't show it. What I can show is what the camera "
             "recorded: the clip of the possible match. Please ask at the front desk, and "
             "take the time from the clip with you.",
+            suggestions,
+        )
+    if ABOUT_TIME.search(text):
+        return Reply(
+            "about",
+            "I read the recording time from the video itself. Phone videos store the date "
+            "and time they were filmed, and I use that. If a video doesn't have it, I use "
+            "the file's date, and if that's missing too, the time it was uploaded. Live "
+            "camera footage is stamped with the time it arrives. All times are shown in "
+            "Riyadh time.",
+            suggestions,
+        )
+    if ABOUT_PRIVACY.search(text):
+        return Reply(
+            "about",
+            "No. I don't recognise faces or identify anyone, I never use audio, and photos "
+            "you upload are only used for the search and are not kept. I only look for "
+            "items that were put down and left, and I show you what the camera recorded "
+            "so you can check it yourself.",
+            suggestions,
+        )
+    if ABOUT_HOW.search(text):
+        return Reply(
+            "about",
+            "Before you ask, I watch the footage for anything that is put down and then "
+            "left alone, check it is really an item, and save a short description of it. "
+            "When you describe what you lost, I search those descriptions and show the best "
+            "match with the clip from that moment. I only answer from what was recorded, "
+            "so always watch the clip to be sure.",
             suggestions,
         )
     if len(text) > 60:
