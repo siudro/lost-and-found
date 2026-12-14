@@ -225,6 +225,7 @@ def clear_leftover_uploads() -> int:
 clear_leftover_uploads()
 
 LLM = LLMClient.from_env()
+_NO_LLM = type("NoLLM", (), {"enabled": False})()  # stands in when AI descriptions are switched off
 CHECKER = ObjectChecker()
 
 SOURCE_ID = re.compile(r"^src_[a-z0-9_]+$")
@@ -283,6 +284,32 @@ def newest_footage_day(store: Store) -> str | None:
     return local.strftime("%d %B %Y").lstrip("0")
 
 
+AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس",
+             "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
+
+
+def arabic_day(day: str | None) -> str | None:
+    """'9 December 2026' -> '9 ديسمبر 2026' (the parser maps it back)."""
+    if not day:
+        return day
+    try:
+        d = datetime.strptime(day, "%d %B %Y")
+    except ValueError:
+        return day
+    return f"{d.day} {AR_MONTHS[d.month - 1]} {d.year}"
+
+
+def suggested_questions_ar(day: str | None) -> list[str]:
+    today = datetime.now(ZoneInfo("Asia/Riyadh")).strftime("%d %B %Y").lstrip("0")
+    when = "اليوم" if day in (None, today) else f"في {arabic_day(day)}"
+    return [
+        f"هل تُرك أي شيء {when}؟",
+        f"هل ترك أحد شنطة سوداء {when}؟",
+        f"هل رأيت شيئًا رماديًا {when}؟",
+        f"ماذا حدث {when}؟",
+    ]
+
+
 def suggested_questions(day: str | None) -> list[str]:
     today = datetime.now(ZoneInfo("Asia/Riyadh")).strftime("%d %B %Y").lstrip("0")
     when = "today" if day in (None, today) else f"on {day}"
@@ -307,6 +334,8 @@ def overview():
             "demo_records": len(sources) - len(playable),
             "newest_day": day,
             "suggestions": suggested_questions(day),
+            "newest_day_ar": arabic_day(day),
+            "suggestions_ar": suggested_questions_ar(day),
         }
     finally:
         store.close()
@@ -500,6 +529,7 @@ def ingest_file(
     detector_config=None,
     delete_original: bool = False,
     check_objects: bool = True,
+    describe: bool = True,
 ) -> dict:
     """Process one video file and store everything it produces."""
     log = log or (lambda line: None)
@@ -540,8 +570,10 @@ def ingest_file(
     views: list = []
     results = run_pipeline(source, progress=progress, detector_config=detector_config, views=views)
     if views:
-        log("describing what was found" if LLM.enabled else "saving a picture of each item found")
-        descriptions = describe_items(LLM, media_path, views, crops_dir(), log=progress)
+        llm = LLM if describe else None
+        use_ai = bool(llm and llm.enabled)
+        log("describing what was found" if use_ai else "saving a picture of each item found")
+        descriptions = describe_items(llm if use_ai else _NO_LLM, media_path, views, crops_dir(), log=progress)
         for result in results:
             for obs in result.observations:
                 desc = descriptions.get(obs["observation_id"])
@@ -1114,6 +1146,9 @@ def build_demo(demo: demo_registry.Demo, log=None) -> None:
             # The object detector was trained on photos; it doesn't recognise the
             # drawn jacket in the simulated clips, so it is only used on real video.
             check_objects=not demo.simulated, delete_original=True,
+            # The AI describer doesn't recognise drawn objects either (it can call the
+            # drawn jacket "not an item"), so simulated clips keep the plain description.
+            describe=not demo.simulated,
         )
     work.unlink(missing_ok=True)
     duration = probe_duration(root / "media" / f"src_demo_{demo.id}.mp4")

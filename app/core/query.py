@@ -319,6 +319,11 @@ ARABIC_WORDS = [
     (r"الصباح|الصبح|صباحا", "this morning"),
     (r"الفصل|فصل|الصف", "classroom"),
     (r"الكنبة|كنبة|الكنب|الكنبه", "couch"),
+    (r"ماذا حدث|ماذا صار|وش صار|ايش صار|إيش صار", "what happened"),
+    (r"يناير", "January"), (r"فبراير", "February"), (r"مارس", "March"), (r"أبريل|ابريل", "April"),
+    (r"مايو", "May"), (r"يونيو", "June"), (r"يوليو", "July"), (r"أغسطس|اغسطس", "August"),
+    (r"سبتمبر", "September"), (r"أكتوبر|اكتوبر", "October"), (r"نوفمبر", "November"), (r"ديسمبر", "December"),
+    (r"(?<![\u0600-\u06FF])في(?![\u0600-\u06FF])", "on"),
     (r"نسيت", "I forgot"),
     (r"ضيعت|فقدت|ضاع|ضاعت", "I lost"),
 ]
@@ -331,5 +336,6 @@ def arabic_to_english(text: str) -> str:
     out = text
     for pattern, english in ARABIC_WORDS:
         out = re.sub(pattern, f" {english} ", out)
-    words = [w for w in out.split() if re.fullmatch(r"[A-Za-z']+", w)]
+    out = out.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩؟،", "0123456789  "))
+    words = [w for w in out.split() if re.fullmatch(r"[A-Za-z0-9']+", w)]
     return " ".join(words) or text
