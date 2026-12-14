@@ -324,6 +324,10 @@ ARABIC_WORDS = [
     (r"مايو", "May"), (r"يونيو", "June"), (r"يوليو", "July"), (r"أغسطس|اغسطس", "August"),
     (r"سبتمبر", "September"), (r"أكتوبر|اكتوبر", "October"), (r"نوفمبر", "November"), (r"ديسمبر", "December"),
     (r"(?<![\u0600-\u06FF])في(?![\u0600-\u06FF])", "on"),
+    (r"هل رأيت|هل شفت|شفتوا|رأيتم", "have you seen"),
+    (r"تركت|ترك|متروك|متروكة|منسية|منسي|نسي(?!ت)", "left behind"),
+    (r"أخذ|اخذ|أخذت|التقط", "picked up"),
+    (r"أي شيء|اي شيء|أي شي|اي شي|شيئا|شيء", "anything"),
     (r"نسيت", "I forgot"),
     (r"ضيعت|فقدت|ضاع|ضاعت", "I lost"),
 ]
@@ -333,7 +337,9 @@ def arabic_to_english(text: str) -> str:
     """English search words for an Arabic message; other text is unchanged."""
     if not re.search(r"[\u0600-\u06FF]", text):
         return text
-    out = text
+    # Short vowel marks (for example the damma in "تُرك") are dropped first,
+    # so a word matches with or without them.
+    out = re.sub(r"[\u064B-\u0652\u0670]", "", text)
     for pattern, english in ARABIC_WORDS:
         out = re.sub(pattern, f" {english} ", out)
     out = out.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩؟،", "0123456789  "))
