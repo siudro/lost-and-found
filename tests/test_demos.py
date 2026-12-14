@@ -111,6 +111,14 @@ def test_arabic_suggestions_parse_to_the_same_search():
     from app.core.query import arabic_to_english
     from app.main import suggested_questions_ar
     qs = suggested_questions_ar("9 December 2026")
-    assert arabic_to_english(qs[0]) == "on 9 December 2026"
-    assert arabic_to_english(qs[1]) == "bag black on 9 December 2026"
+    assert arabic_to_english(qs[0]) == "left behind anything on 9 December 2026"
+    assert arabic_to_english(qs[1]) == "left behind bag black on 9 December 2026"
     assert arabic_to_english(qs[3]) == "what happened on 9 December 2026"
+
+
+def test_arabic_demo_chips_are_searches_not_small_talk():
+    # Found before the presentation: "هل تُرك أي شيء اليوم؟" shrank to
+    # "today" and was answered with a help message instead of a search.
+    from app.core.query import arabic_to_english
+    assert arabic_to_english("هل تُرك أي شيء اليوم؟") == "left behind anything today"
+    assert arabic_to_english("هل أخذ أحد جاكيتًا اليوم؟") == "picked up jacket today"
