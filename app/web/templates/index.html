@@ -316,7 +316,7 @@
       .tabs button { padding: 6px 10px; font-size: 14px; white-space: nowrap; }
       .lang { margin-inline-start: auto; }
       .steps3, .demos, .promises { grid-template-columns: 1fr; }
-      .ask-bubble { inset-inline-start: 8px; }
+      .ask-bubble { inset-inline-start: auto; left: auto; right: 8px; bottom: 10px; max-width: 72%; } /* the jacket is on the left of the picture: keep it visible */
       .found-bubble { inset-inline-end: 8px; }
       .thread { padding: 18px 14px; }
       .avatar { display: none; }
@@ -1067,7 +1067,10 @@ function setupHero() {
     const ew = v.clientWidth, eh = v.clientHeight;
     const scale = Math.max(ew / v.videoWidth, eh / v.videoHeight);   // object-fit: cover
     const pw = v.videoWidth * scale, ph = v.videoHeight * scale;
-    const ox = (ew - pw) / 2, oy = (eh - ph) / 2;
+    // The picture is cropped (object-fit: cover) and shifted by object-position,
+    // so the circle uses the same shift or it lands beside the item.
+    const [px, py] = (v.style.objectPosition || '50% 50%').split(' ').map(x => parseFloat(x) / 100);
+    const ox = (ew - pw) * px, oy = (eh - ph) * py;
     const w = Math.max(box.w * pw + 28, 50), hh = Math.max(box.h * ph + 28, 50);
     const cx = ox + (box.x + box.w / 2) * pw, cy = oy + (box.y + box.h / 2) * ph;
     Object.assign(ring.style, {left: `${cx - w / 2}px`, top: `${cy - hh / 2}px`, width: `${w}px`, height: `${hh}px`});
