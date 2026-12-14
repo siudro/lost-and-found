@@ -224,7 +224,9 @@ def test_overlong_messages_are_refused(client):
     assert client.post("/api/chat", json={"message": "x" * 1001}).status_code == 400
 
 
-def test_home_page_is_chat_first(client):
+def test_home_page_opens_on_the_landing_page_with_demos(client):
     page = client.get("/").text
+    assert 'class="panel page active" id="home"' in page
+    assert 'id="demoCards"' in page
     assert page.index('id="chat"') < page.index('id="footage"')
-    assert 'class="panel active" id="chat"' in page
+    assert 'id="lang"' in page  # Arabic / English switch

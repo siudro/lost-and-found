@@ -313,6 +313,7 @@ class ChatService:
             flagged = "detector_below_threshold" in (observation.get("uncertainty") or [])
             scored.append((score, row, local, note, available, attrs, media, seek, caption, crop, box, flagged))
 
+        scored = latest_per_item(scored)
         scored.sort(key=lambda item: (-item[0], item[2]))
         scored = collapse_repeats(scored)
         # Things the object detector says are not items (a couch patch a
@@ -348,6 +349,27 @@ class ChatService:
                 item_box=box,
             ))
         return matches
+
+
+def latest_per_item(scored: list) -> list:
+    """One entry per item: what happened to it last. An item that was left
+    and later picked up is shown as picked up, not as still lost."""
+    def when(entry):
+        value = entry[1].event_time
+        if value is None:
+            return datetime.min.replace(tzinfo=timezone.utc)
+        return value if isinstance(value, datetime) else parse_timestamp(str(value))
+
+    latest: dict = {}
+    order: list = []
+    for entry in scored:
+        key = entry[1].observation_id
+        if key not in latest:
+            order.append(key)
+            latest[key] = entry
+        elif when(entry) >= when(latest[key]):
+            latest[key] = entry
+    return [latest[key] for key in order]
 
 
 def _same_moment(a, b) -> bool:
