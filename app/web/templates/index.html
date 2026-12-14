@@ -1,31 +1,38 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>FoundIt — lost and found assistant</title>
+  <meta name="description" content="FoundIt searches school camera footage to find lost items. Ask in English or Arabic and watch the moment it was left." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --paper: #f5f6f8;
+      --paper: #f4f2ec;
       --surface: #ffffff;
       --ink: #1d2433;
+      --ink-2: #2b3447;
       --muted: #5e6779;
-      --line: #dce0e7;
+      --line: #e0ddd4;
       --tag: #edbe4c;
-      --tag-soft: #fbefcb;
+      --tag-deep: #d9a21f;
+      --tag-soft: #fbf0cf;
+      --rec: #e5484d;
       --focus: #2c59d6;
       --red: #b42318;   --red-soft: #fde7e4;
       --amber: #9a4d07; --amber-soft: #fdeed9;
       --blue: #1f5c99;  --blue-soft: #e3eefa;
-      --gray-soft: #eceef2;
+      --green: #1d5c34; --green-soft: #e3f3e8;
+      --gray-soft: #eceae4;
       --body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
       --brand: "Bricolage Grotesque", var(--body);
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      --column: 720px;
+      --column: 740px;
+      --radius: 16px;
     }
+    html[lang="ar"] { --body: "IBM Plex Sans Arabic", "Atkinson Hyperlegible", system-ui, sans-serif; --brand: "IBM Plex Sans Arabic", system-ui, sans-serif; }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
     body {
@@ -39,21 +46,99 @@
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
     /* ---------- header ---------- */
-    header { background: var(--surface); border-bottom: 1px solid var(--line); flex: none; }
-    .bar { max-width: 1040px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 20px; }
-    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
-    .brand svg { flex: none; }
-    .brand b { font: 700 22px/1 var(--brand); letter-spacing: -0.02em; }
-    .tabs { display: flex; gap: 4px; margin-left: auto; background: var(--paper); padding: 4px; border-radius: 10px; }
-    .tabs button { border: 0; background: none; padding: 7px 14px; border-radius: 7px; color: var(--muted); font-weight: 700; font-size: 15px; }
-    .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(29, 36, 51, .12); }
+    header { background: var(--ink); color: #fff; flex: none; position: relative; z-index: 5; }
+    .bar { max-width: 1180px; margin: 0 auto; padding: 10px 22px; display: flex; align-items: center; gap: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
+    .brand b { font: 800 23px/1 var(--brand); letter-spacing: -0.02em; }
+    html[lang="ar"] .brand b { font-family: "Bricolage Grotesque", sans-serif; }
+    .tabs { display: flex; gap: 2px; margin-inline-start: auto; }
+    .tabs button { border: 0; background: none; padding: 8px 14px; border-radius: 9px; color: #c4cad6; font-weight: 700; font-size: 15px; }
+    .tabs button:hover { color: #fff; }
+    .tabs button[aria-selected="true"] { background: rgba(255,255,255,.1); color: #fff; box-shadow: inset 0 -2px 0 var(--tag); }
+    .lang { border: 1px solid rgba(255,255,255,.28); background: none; color: #fff; border-radius: 999px; padding: 6px 13px; font-weight: 700; font-size: 14px; }
+    .lang:hover { border-color: var(--tag); color: var(--tag); }
 
     main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
     .panel { display: none; flex: 1; min-height: 0; }
     .panel.active { display: flex; flex-direction: column; }
+    .page { overflow-y: auto; }
+    .page > * { flex-shrink: 0; }
+
+    /* ---------- home ---------- */
+    .hero { background: var(--ink); color: #fff; overflow: hidden; }
+    .hero-inner { max-width: 1180px; margin: 0 auto; padding: 56px 22px 64px; display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
+    .eyebrow-tag { display: inline-flex; align-items: center; gap: 8px; background: var(--tag); color: var(--ink); font-weight: 700; font-size: 14px; padding: 5px 12px 5px 10px; border-radius: 6px 999px 999px 6px; }
+    html[dir="rtl"] .eyebrow-tag { border-radius: 999px 6px 6px 999px; }
+    .eyebrow-tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); display: inline-block; }
+    .hero h1 { font: 800 clamp(38px, 5.2vw, 64px)/1.02 var(--brand); letter-spacing: -0.03em; margin: 18px 0 18px; }
+    html[lang="ar"] .hero h1 { letter-spacing: 0; line-height: 1.2; }
+    .hero h1 em { font-style: normal; color: var(--tag); }
+    .hero p.sub { font-size: 19px; color: #c9cfdb; max-width: 48ch; margin: 0 0 28px; }
+    .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn-lg { border: 0; border-radius: 12px; padding: 14px 22px; font-weight: 700; font-size: 17px; display: inline-flex; align-items: center; gap: 9px; }
+    .btn-lg.primary { background: var(--tag); color: var(--ink); }
+    .btn-lg.primary:hover { background: #f3c95d; }
+    .btn-lg.secondary { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.22); }
+    .btn-lg.secondary:hover { border-color: #fff; }
+    .trust { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 30px; color: #aeb6c6; font-size: 14.5px; }
+    .trust span { display: inline-flex; gap: 7px; align-items: center; }
+
+    .hero-visual { position: relative; }
+    .cctv { position: relative; border-radius: 18px; overflow: hidden; background: #000; aspect-ratio: 4 / 3.2; box-shadow: 0 30px 60px rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.12); }
+    .cctv video, .cctv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cctv .stamp { top: 12px; left: 12px; }
+    .cctv .cam { position: absolute; top: 12px; right: 12px; font: 600 12px var(--mono); color: #fff; background: rgba(0,0,0,.5); padding: 4px 8px; border-radius: 4px; }
+    .ask-bubble { position: absolute; inset-inline-start: -22px; bottom: 26px; background: #fff; color: var(--ink); padding: 12px 16px; border-radius: 16px 16px 16px 4px; max-width: 270px; box-shadow: 0 14px 30px rgba(0,0,0,.25); font-size: 15px; }
+    html[dir="rtl"] .ask-bubble { border-radius: 16px 16px 4px 16px; }
+    .ask-bubble b { display: block; font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
+    .found-bubble { position: absolute; inset-inline-end: -14px; top: 54px; background: var(--tag); color: var(--ink); padding: 10px 14px; border-radius: 14px; box-shadow: 0 14px 30px rgba(0,0,0,.25); font-weight: 700; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+
+    .section { max-width: 1180px; margin: 0 auto; padding: 64px 22px 0; width: 100%; }
+    .section h2 { font: 800 clamp(28px, 3.2vw, 38px)/1.1 var(--brand); letter-spacing: -0.02em; margin: 0 0 10px; }
+    html[lang="ar"] .section h2 { letter-spacing: 0; line-height: 1.3; }
+    .section .lede { color: var(--muted); max-width: 62ch; margin: 0 0 28px; font-size: 18px; }
+
+    .steps3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: s; }
+    .step { background: var(--surface); border-radius: var(--radius); padding: 24px 22px; border: 1px solid var(--line); position: relative; }
+    .step::before { counter-increment: s; content: counter(s); position: absolute; top: 20px; inset-inline-end: 20px; font: 800 44px/1 var(--brand); color: var(--tag-soft); -webkit-text-stroke: 1.5px var(--tag-deep); }
+    .step .ico { width: 48px; height: 48px; border-radius: 12px; background: var(--ink); display: grid; place-items: center; margin-bottom: 14px; }
+    .step h3 { margin: 0 0 6px; font-size: 19px; }
+    .step p { margin: 0; color: var(--muted); font-size: 15.5px; }
+
+    .demos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .demo { background: var(--surface); border-radius: 18px; border: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }
+    .demo:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(29,36,51,.12); }
+    .demo .poster { position: relative; aspect-ratio: 16 / 10; background: #111 center / cover no-repeat; }
+    .demo .poster .badge { position: absolute; top: 12px; inset-inline-start: 12px; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; }
+    .demo .poster .badge.real { background: var(--tag); color: var(--ink); }
+    .demo .poster .play { position: absolute; inset: 0; display: grid; place-items: center; }
+    .demo .poster .play span { width: 58px; height: 58px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; box-shadow: 0 8px 18px rgba(0,0,0,.3); }
+    .demo .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .demo h3 { margin: 0; font-size: 20px; line-height: 1.25; }
+    .demo p { margin: 0; color: var(--muted); font-size: 15.5px; flex: 1; }
+    .demo .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+
+    .promises { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .promise { border-top: 3px solid var(--tag); padding-top: 14px; }
+    .promise h3 { margin: 0 0 6px; font-size: 17px; }
+    .promise p { margin: 0; color: var(--muted); font-size: 15px; }
+
+    .home-foot { max-width: 1180px; margin: 64px auto 0; padding: 26px 22px 40px; width: 100%; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; display: flex; gap: 12px; justify-content: space-between; flex-wrap: wrap; }
+
+    /* ---------- demo player ---------- */
+    .demo-view { max-width: 1180px; margin: 0 auto; padding: 22px 22px 0; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; flex: 1; min-height: 0; }
+    .demo-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+    .back { align-self: flex-start; background: none; border: 0; color: var(--muted); font-weight: 700; padding: 4px 0; }
+    .back:hover { color: var(--ink); }
+    .demo-side h1 { font: 800 30px/1.15 var(--brand); margin: 0; letter-spacing: -0.02em; }
+    html[lang="ar"] .demo-side h1 { letter-spacing: 0; }
+    .demo-side .story { color: var(--muted); margin: 0; }
+    .demo-chat { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin-bottom: 22px; }
+    .demo-chat .log { flex: 1; overflow-y: auto; }
+    .demo-chat .thread { padding: 20px; }
 
     /* ---------- chat ---------- */
-    #log { flex: 1; overflow-y: auto; }
+    .log { flex: 1; overflow-y: auto; }
     .thread { max-width: var(--column); margin: 0 auto; padding: 28px 20px 24px; display: flex; flex-direction: column; gap: 22px; }
     .msg { display: flex; gap: 12px; align-items: flex-start; }
     .msg.user { justify-content: flex-end; }
@@ -62,13 +147,14 @@
       background: var(--ink); color: #fff; padding: 10px 15px; border-radius: 18px 18px 4px 18px;
       max-width: 80%; white-space: pre-wrap; overflow-wrap: anywhere;
     }
+    html[dir="rtl"] .bubble-user { border-radius: 18px 18px 18px 4px; }
     .bot { flex: 1; min-width: 0; }
     .bot > * + * { margin-top: 12px; }
     .bot h2 { font-size: 19px; line-height: 1.3; margin: 4px 0 0; }
     .bot p { margin: 0; max-width: 62ch; }
     .muted { color: var(--muted); font-size: 15px; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 14px; font-size: 15px; text-align: left; }
+    .chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 14px; font-size: 15px; text-align: start; }
     .chip:hover { border-color: var(--ink); }
     .chip.primary { background: var(--tag); border-color: var(--tag); font-weight: 700; }
     .typing { display: inline-flex; gap: 5px; padding: 12px 0; }
@@ -76,24 +162,23 @@
     .typing span:nth-child(2) { animation-delay: .2s; } .typing span:nth-child(3) { animation-delay: .4s; }
     @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
 
-    /* ---------- evidence: the one bold element ---------- */
+    /* ---------- evidence ---------- */
     .evidence { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-    .monitor { position: relative; background: #000; aspect-ratio: 4 / 3; max-height: 420px; width: 100%; }
+    .monitor { position: relative; background: #000; aspect-ratio: 4 / 3; max-height: 440px; width: 100%; }
     .monitor video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
     .stamp {
-      position: absolute; left: 10px; top: 10px; pointer-events: none;
+      position: absolute; left: 10px; top: 10px; pointer-events: none; direction: ltr;
       font: 600 13px/1.3 var(--mono); color: #fff; background: rgba(0, 0, 0, .55);
       padding: 4px 8px; border-radius: 4px; letter-spacing: .02em; white-space: pre;
     }
-    .ring { position: absolute; border: 3px solid #e5484d; border-radius: 50%; pointer-events: none;
+    .ring { position: absolute; border: 3px solid var(--rec); border-radius: 50%; pointer-events: none;
       box-shadow: 0 0 0 2px rgba(0,0,0,.45), inset 0 0 0 2px rgba(0,0,0,.45); opacity: 0; transition: opacity .25s; }
     .ring.show { opacity: 1; animation: ring-pulse 1.2s ease-in-out infinite; }
     @keyframes ring-pulse { 50% { transform: scale(1.08); } }
-    @media (prefers-reduced-motion: reduce) { .ring.show { animation: none; } }
     .ring-label { position: absolute; left: 10px; top: 46px; background: rgba(0,0,0,.7); color: #fff; font-size: 13px;
       padding: 4px 8px; border-radius: 6px; opacity: 0; transition: opacity .25s; pointer-events: none; }
     .ring-label.show { opacity: 1; }
-    .stamp .rec { display: inline-block; width: 8px; height: 8px; background: #e5484d; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+    .stamp .rec { display: inline-block; width: 8px; height: 8px; background: var(--rec); border-radius: 50%; margin-right: 6px; vertical-align: 1px; animation: blink 1.6s infinite; }
     .evidence-body { padding: 14px 16px 16px; }
     .item-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
     .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .2); flex: none; vertical-align: -3px; }
@@ -103,6 +188,9 @@
     .pill.possibly_unattended { background: var(--amber-soft); color: var(--amber); }
     .pill.moved { background: var(--blue-soft); color: var(--blue); }
     .pill.stationary, .pill.seen, .pill.uncertain { background: var(--gray-soft); color: var(--muted); }
+    .pill.left { background: var(--red-soft); color: var(--red); }
+    .pill.real { background: var(--tag-soft); color: #6b4d00; }
+    .pill.picked { background: var(--blue-soft); color: var(--blue); }
     .evidence-body p { margin-top: 6px; color: var(--muted); font-size: 15px; }
     .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
     .btn {
@@ -111,8 +199,10 @@
     }
     .btn.ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
     .btn.ghost:hover { border-color: var(--ink); }
+    .btn.tag { background: var(--tag); border-color: var(--tag); color: var(--ink); }
     .btn:disabled { opacity: .5; cursor: default; }
     .no-video { padding: 18px 16px; background: var(--gray-soft); color: var(--muted); font-size: 15px; }
+    html[dir="rtl"] .btn svg, html[dir="rtl"] .btn-lg svg.flip, html[dir="rtl"] .send svg { transform: scaleX(-1); }
 
     .others { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
     .others summary { font-size: 15px; font-weight: 600; padding: 12px 16px; cursor: pointer; }
@@ -121,12 +211,12 @@
     .row:last-child { border-bottom: 0; }
     .row-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .row-time { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 48px; }
-    .row-head .btn { margin-left: auto; padding: 5px 11px; }
+    .row-head .btn { margin-inline-start: auto; padding: 5px 11px; }
     .row .monitor { margin-top: 10px; border-radius: 10px; overflow: hidden; }
 
-    details.limits { border-left: 3px solid var(--tag); padding: 2px 0 2px 12px; }
+    details.limits { border-inline-start: 3px solid var(--tag); padding: 2px 0; padding-inline-start: 12px; }
     details.limits summary { cursor: pointer; font-weight: 700; font-size: 15px; }
-    details.limits ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 15px; }
+    details.limits ul { margin: 8px 0 0; padding-inline-start: 18px; color: var(--muted); font-size: 15px; }
     .handover { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); font-size: 14px; }
     .handover svg { flex: none; margin-top: 3px; }
     .ai-note { font-size: 13px; color: var(--muted); }
@@ -141,9 +231,6 @@
       background: var(--paper); line-height: 1.45;
     }
     .composer textarea:focus { outline: none; border-color: var(--focus); background: var(--surface); }
-    .more-time { margin: 12px 0 4px; }
-    .more-time summary { cursor: pointer; color: var(--muted); }
-    .more-time input { margin-top: 6px; }
     .attach { width: 46px; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; flex: none; }
     .attach:hover { border-color: var(--ink); }
     .photo-chip { max-width: var(--column); margin: 0 auto 8px; display: none; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
@@ -158,20 +245,22 @@
     .hint { max-width: var(--column); margin: 6px auto 0; font-size: 13px; color: var(--muted); }
 
     /* ---------- footage + about ---------- */
-    .page { overflow-y: auto; }
-    .page-inner { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; width: 100%; }
-    .page h1 { font: 700 30px/1.15 var(--brand); letter-spacing: -0.02em; margin: 0 0 6px; }
-    .page h2 { font-size: 20px; margin: 36px 0 6px; }
-    .lede { color: var(--muted); margin: 0 0 20px; max-width: 62ch; }
-    .drop { border: 2px dashed var(--line); border-radius: 14px; background: var(--surface); padding: 26px; text-align: center; }
+    .page-inner { max-width: 860px; margin: 0 auto; padding: 36px 22px 64px; width: 100%; }
+    .page h1 { font: 800 34px/1.15 var(--brand); letter-spacing: -0.02em; margin: 0 0 8px; }
+    html[lang="ar"] .page h1 { letter-spacing: 0; }
+    .page-inner h2 { font-size: 21px; margin: 38px 0 8px; }
+    .page-inner .lede { color: var(--muted); margin: 0 0 20px; max-width: 62ch; }
+    .drop { border: 2px dashed #cdc8bb; border-radius: 16px; background: var(--surface); padding: 30px; text-align: center; }
     .drop.over { border-color: var(--ink); background: var(--tag-soft); }
-    .drop strong { display: block; font-size: 18px; margin-bottom: 4px; }
+    .drop strong { display: block; font-size: 18px; margin-bottom: 8px; }
     .drop .file-name { margin-top: 8px; font-weight: 700; overflow-wrap: anywhere; }
     .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
-    .fields label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 5px; }
-    .fields input { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; background: var(--surface); }
+    .fields label, .more-time label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+    .fields input, .more-time input { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; background: var(--surface); }
+    .more-time { margin: 12px 0 4px; }
+    .more-time summary { cursor: pointer; color: var(--muted); }
     .samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-    .sample { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 14px 16px; }
+    .sample { text-align: start; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 14px 16px; }
     .sample:hover { border-color: var(--ink); }
     .sample:disabled { opacity: .55; cursor: default; }
     .sample b { display: block; }
@@ -180,7 +269,7 @@
     .progress-line { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 15px; }
     .spinner { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .ok { background: #e7f5ec; color: #1d5c34; padding: 10px 14px; border-radius: 10px; }
+    .ok { background: var(--green-soft); color: var(--green); padding: 10px 14px; border-radius: 10px; }
     .recording { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; margin-top: 10px; }
     .recording summary { list-style: none; cursor: pointer; padding: 13px 16px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
     .recording summary::-webkit-details-marker { display: none; }
@@ -191,22 +280,44 @@
     .found li { padding: 8px 0; border-top: 1px solid var(--line); }
     .link { background: none; border: 0; padding: 0; color: var(--focus); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; font-size: 15px; }
     .link.danger { color: var(--red); }
-    ol.steps { padding-left: 22px; max-width: 62ch; }
-    ol.steps li { margin: 8px 0; }
-    ul.plain { padding-left: 20px; max-width: 62ch; }
-    ul.plain li { margin: 6px 0; }
+
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 18px 0 8px; }
+    .pipe { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 14px; position: relative; }
+    .pipe .ico { width: 40px; height: 40px; border-radius: 10px; background: var(--ink); display: grid; place-items: center; margin-bottom: 10px; }
+    .pipe.ai .ico { background: var(--tag); }
+    .pipe h3 { margin: 0 0 4px; font-size: 16px; }
+    .pipe p { margin: 0; color: var(--muted); font-size: 14px; }
+    .pipe small { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 700; background: var(--gray-soft); border-radius: 999px; padding: 2px 8px; color: var(--ink-2); }
+    ul.plain { padding-inline-start: 20px; max-width: 64ch; }
+    ul.plain li { margin: 7px 0; }
     .checks { list-style: none; padding: 0; margin: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
     .checks li { padding: 9px 14px; border-top: 1px solid var(--line); font-size: 15px; display: flex; gap: 10px; }
     .checks li:first-child { border-top: 0; }
     .checks .state { font-weight: 700; min-width: 34px; }
-    .pass { color: #1d5c34; } .warn { color: var(--amber); } .fail { color: var(--red); }
-    footer { font-size: 13px; color: var(--muted); margin-top: 40px; }
+    .pass { color: var(--green); } .warn { color: var(--amber); } .fail { color: var(--red); }
+    details.tech { margin-top: 36px; }
+    details.tech summary { cursor: pointer; font-weight: 700; font-size: 17px; margin-bottom: 10px; }
+    footer.small { font-size: 13px; color: var(--muted); margin-top: 40px; }
 
+    @media (max-width: 980px) {
+      .hero-inner { grid-template-columns: 1fr; padding-top: 40px; }
+      .hero-visual { max-width: 560px; }
+      .demos { grid-template-columns: 1fr 1fr; }
+      .promises { grid-template-columns: 1fr 1fr; }
+      .pipeline { grid-template-columns: 1fr 1fr; }
+      .demo-view { grid-template-columns: 1fr; overflow-y: auto; }
+      .demo-chat { min-height: 520px; }
+    }
     @media (max-width: 640px) {
       body { font-size: 16px; }
-      .bar { padding: 8px 12px; gap: 10px; }
-      .brand b { font-size: 19px; }
-      .tabs button { padding: 6px 9px; font-size: 14px; }
+      .bar { padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
+      .brand b { font-size: 20px; }
+      .tabs { order: 3; width: 100%; overflow-x: auto; margin: 0; }
+      .tabs button { padding: 6px 10px; font-size: 14px; white-space: nowrap; }
+      .lang { margin-inline-start: auto; }
+      .steps3, .demos, .promises { grid-template-columns: 1fr; }
+      .ask-bubble { inset-inline-start: 8px; }
+      .found-bubble { inset-inline-end: 8px; }
       .thread { padding: 18px 14px; }
       .avatar { display: none; }
       .fields { grid-template-columns: 1fr; }
@@ -221,108 +332,213 @@
 <body>
 <header>
   <div class="bar">
-    <a class="brand" href="#chat" aria-label="FoundIt, back to the chat">
-      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-        <path d="M9 3h17a1 1 0 0 1 1 1v22a1 1 0 0 1-1 1H9l-6-6V9z" fill="#edbe4c" stroke="#1d2433" stroke-width="1.6" stroke-linejoin="round"/>
-        <circle cx="9.5" cy="15" r="2" fill="#fff" stroke="#1d2433" stroke-width="1.4"/>
-        <circle cx="18" cy="13.5" r="4" fill="none" stroke="#1d2433" stroke-width="1.8"/>
-        <path d="M21 16.5l3.2 3.2" stroke="#1d2433" stroke-width="1.8" stroke-linecap="round"/>
+    <a class="brand" href="#home" aria-label="FoundIt">
+      <svg width="32" height="32" viewBox="0 0 30 30" aria-hidden="true">
+        <path d="M9 3h17a1 1 0 0 1 1 1v22a1 1 0 0 1-1 1H9l-6-6V9z" fill="#edbe4c" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
+        <circle cx="9.5" cy="15" r="2" fill="#1d2433" stroke="#fff" stroke-width="1.2"/>
+        <circle cx="18" cy="13.5" r="4" fill="none" stroke="#1d2433" stroke-width="1.9"/>
+        <path d="M21 16.5l3.2 3.2" stroke="#1d2433" stroke-width="1.9" stroke-linecap="round"/>
       </svg>
       <b>FoundIt</b>
     </a>
     <nav class="tabs" role="tablist" aria-label="Sections">
-      <button role="tab" id="tab-chat" aria-controls="chat" aria-selected="true" data-tab="chat">Chat</button>
-      <button role="tab" id="tab-footage" aria-controls="footage" aria-selected="false" data-tab="footage">Footage</button>
-      <button role="tab" id="tab-about" aria-controls="about" aria-selected="false" data-tab="about">How it works</button>
+      <button role="tab" id="tab-home" aria-controls="home" aria-selected="true" data-tab="home" data-i18n="tab_home">Home</button>
+      <button role="tab" id="tab-chat" aria-controls="chat" aria-selected="false" data-tab="chat" data-i18n="tab_chat">Search footage</button>
+      <button role="tab" id="tab-footage" aria-controls="footage" aria-selected="false" data-tab="footage" data-i18n="tab_footage">Add footage</button>
+      <button role="tab" id="tab-about" aria-controls="about" aria-selected="false" data-tab="about" data-i18n="tab_about">How it works</button>
     </nav>
+    <button class="lang" type="button" id="lang" aria-label="العربية">العربية</button>
   </div>
 </header>
 
 <main>
+  <!-- ================= Home ================= -->
+  <section class="panel page active" id="home" role="tabpanel" aria-labelledby="tab-home">
+    <div class="hero">
+      <div class="hero-inner">
+        <div>
+          <span class="eyebrow-tag"><i></i><span data-i18n="hero_tag">AI lost-and-found assistant</span></span>
+          <h1 data-i18n-html="hero_title">Lost something at school? <em>Just ask.</em></h1>
+          <p class="sub" data-i18n="hero_sub">FoundIt searches the school's camera footage for you and shows you the exact moment your item was left, circled in red. No more scrolling through hours of video.</p>
+          <div class="cta">
+            <button class="btn-lg primary" type="button" data-scroll="demos">
+              <svg width="16" height="16" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>
+              <span data-i18n="cta_demo">Watch a demo</span></button>
+            <button class="btn-lg secondary" type="button" data-goto="chat"><span data-i18n="cta_search">Search real footage</span></button>
+          </div>
+          <div class="trust">
+            <span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="#edbe4c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="trust_1">English and Arabic</span></span>
+            <span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="#edbe4c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="trust_2">No face recognition</span></span>
+            <span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="#edbe4c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="trust_3">Gold medal, WAICY 2026</span></span>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="cctv" id="heroCam">
+            <img id="heroPoster" alt="" src="/demos/couch/poster.jpg" onerror="this.style.display='none'" />
+            <div class="stamp"><span class="rec"></span><span id="heroStamp">CAM 01</span></div>
+            <div class="cam">DEMO</div>
+            <div class="ring" id="heroRing"></div>
+          </div>
+          <div class="ask-bubble"><b data-i18n="hero_you">You</b><span data-i18n="hero_q">Have you seen a black jacket? I lost it today.</span></div>
+          <div class="found-bubble"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="#1d2433" stroke-width="2.2"/><path d="M12 12l4 4" stroke="#1d2433" stroke-width="2.2" stroke-linecap="round"/></svg><span data-i18n="hero_found">Found at 14:22</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2 data-i18n="how_title">How it works, in three steps</h2>
+      <p class="lede" data-i18n="how_lede">FoundIt watches the footage before anyone asks, so answers take seconds instead of hours.</p>
+      <div class="steps3">
+        <div class="step"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z" fill="none" stroke="#edbe4c" stroke-width="2" stroke-linejoin="round"/></svg></div>
+          <h3 data-i18n="s1_t">Ask like a person</h3><p data-i18n="s1_p">Type what you lost and when, in English or Arabic, or upload a photo of the item.</p></div>
+        <div class="step"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="10" rx="2" fill="none" stroke="#edbe4c" stroke-width="2"/><path d="M16 10l5-3v10l-5-3" fill="none" stroke="#edbe4c" stroke-width="2" stroke-linejoin="round"/></svg></div>
+          <h3 data-i18n="s2_t">AI searches the footage</h3><p data-i18n="s2_p">Computer vision finds items that were put down and left alone, and an AI model describes each one.</p></div>
+        <div class="step"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#e5484d" stroke-width="2.4"/><circle cx="12" cy="12" r="2.5" fill="#edbe4c"/></svg></div>
+          <h3 data-i18n="s3_t">Watch the exact moment</h3><p data-i18n="s3_p">You get one clear answer and the video from that second, with your item circled in red.</p></div>
+      </div>
+    </div>
+
+    <div class="section" id="demos">
+      <h2 data-i18n="demos_title">Try it: three ready-made demos</h2>
+      <p class="lede" data-i18n="demos_lede">Each demo is a real recording processed by FoundIt. Pick one, ask the question, and watch what it finds.</p>
+      <div class="demos" id="demoCards"><p class="muted" data-i18n="loading">Loading…</p></div>
+    </div>
+
+    <div class="section">
+      <h2 data-i18n="promise_title">Honest by design</h2>
+      <p class="lede" data-i18n="promise_lede">A school camera system has to be trusted. FoundIt follows four rules it never breaks.</p>
+      <div class="promises">
+        <div class="promise"><h3 data-i18n="p1_t">Only what the camera saw</h3><p data-i18n="p1_p">Every answer comes from recorded footage. The AI can't invent a time or a place.</p></div>
+        <div class="promise"><h3 data-i18n="p2_t">No faces, no names</h3><p data-i18n="p2_p">FoundIt follows items, not people. It never recognises or identifies anyone.</p></div>
+        <div class="promise"><h3 data-i18n="p3_t">Says what it couldn't check</h3><p data-i18n="p3_p">"No match" never means "it isn't there". Gaps in the footage are always shown.</p></div>
+        <div class="promise"><h3 data-i18n="p4_t">Your photo isn't kept</h3><p data-i18n="p4_p">Photos are used for one search and then thrown away. Audio is never used.</p></div>
+      </div>
+    </div>
+
+    <div class="home-foot">
+      <span data-i18n="foot_1">FoundIt · First place and gold medal, World AI Competition for Youth (WAICY) 2026</span>
+      <span data-i18n="foot_2">Hosted by Okal</span>
+    </div>
+  </section>
+
+  <!-- ================= Demo player ================= -->
+  <section class="panel" id="demo" role="tabpanel" aria-label="Demo">
+    <div class="demo-view">
+      <div class="demo-side">
+        <button class="back" type="button" data-goto="home"><span data-i18n="back">← All demos</span></button>
+        <div><span class="pill" id="demoBadge"></span></div>
+        <h1 id="demoTitle"></h1>
+        <p class="story" id="demoStory"></p>
+        <div class="evidence" id="demoVideo"></div>
+        <p class="muted" id="demoNote"></p>
+      </div>
+      <div class="demo-chat">
+        <div class="log" id="demoLog"><div class="thread" id="demoThread" aria-live="polite"></div></div>
+        <div class="composer-wrap">
+          <form class="composer" id="demoComposer">
+            <label class="visually-hidden" for="demoInput" data-i18n="ask_label">Describe what you lost</label>
+            <textarea id="demoInput" rows="1" data-i18n-ph="ask_ph" placeholder="What did you lose, and when?" maxlength="1000"></textarea>
+            <button class="send" id="demoSend" type="submit" aria-label="Send" disabled>
+              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h12M10 4l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= Chat ================= -->
-  <section class="panel active" id="chat" role="tabpanel" aria-labelledby="tab-chat">
-    <div id="log">
+  <section class="panel" id="chat" role="tabpanel" aria-labelledby="tab-chat">
+    <div class="log" id="log">
       <div class="thread" id="thread" aria-live="polite"></div>
     </div>
     <div class="composer-wrap">
-      <div class="photo-chip" id="photoChip"><img id="photoPreview" alt="Photo to search with" /><span id="photoName"></span>
-        <button class="link" type="button" id="photoRemove">Remove</button></div>
+      <div class="photo-chip" id="photoChip"><img id="photoPreview" alt="" /><span id="photoName"></span>
+        <button class="link" type="button" id="photoRemove" data-i18n="remove">Remove</button></div>
       <form class="composer" id="composer">
         <input type="file" id="photo" accept="image/*" hidden />
         <button class="attach" id="attach" type="button" aria-label="Search with a photo of your item" title="Search with a photo">
           <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5" width="15" height="11" rx="2" fill="none" stroke="#1d2433" stroke-width="1.6"/><circle cx="10" cy="10.5" r="3" fill="none" stroke="#1d2433" stroke-width="1.6"/><path d="M7 5l1.2-2h3.6L13 5" fill="none" stroke="#1d2433" stroke-width="1.6" stroke-linejoin="round"/></svg>
         </button>
-        <label class="visually-hidden" for="input">Describe what you lost</label>
-        <textarea id="input" rows="1" placeholder="What did you lose, and when?" maxlength="1000"></textarea>
+        <label class="visually-hidden" for="input" data-i18n="ask_label">Describe what you lost</label>
+        <textarea id="input" rows="1" data-i18n-ph="ask_ph" placeholder="What did you lose, and when?" maxlength="1000"></textarea>
         <button class="send" id="send" type="submit" aria-label="Send" disabled>
           <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h12M10 4l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </form>
-      <p class="hint">Times are in {{ timezone }}. Answers come only from the footage on file. Photos are used for the search and not kept.</p>
+      <p class="hint"><span data-i18n="hint">Answers come only from the footage on file. Photos are used for the search and not kept.</span> ({{ timezone }})</p>
     </div>
   </section>
 
   <!-- ================= Footage ================= -->
   <section class="panel page" id="footage" role="tabpanel" aria-labelledby="tab-footage">
     <div class="page-inner">
-      <h1>Footage</h1>
-      <p class="lede">Add recordings for the assistant to search. A phone on a shelf works: keep it still and point it at the room you want to watch.</p>
+      <h1 data-i18n="f_title">Add footage</h1>
+      <p class="lede" data-i18n="f_lede">Add recordings for FoundIt to search. A phone on a shelf works: keep it still and point it at the room you want to watch.</p>
 
-      <h2>Add a recording</h2>
+      <h2 data-i18n="f_add">Add a recording</h2>
       <div class="drop" id="drop">
-        <strong>Drop a video here</strong>
-        <button class="btn ghost" type="button" id="pick">Choose a file</button>
+        <strong data-i18n="f_drop">Drop a video here</strong>
+        <button class="btn ghost" type="button" id="pick" data-i18n="f_choose">Choose a file</button>
         <input type="file" id="file" accept="video/*" hidden />
         <div class="file-name" id="fileName"></div>
       </div>
       <div class="fields">
         <div>
-          <label for="where">Where was the camera? (optional)</label>
-          <input id="where" type="text" placeholder="for example: living room" />
+          <label for="where" data-i18n="f_where">Where was the camera? (optional)</label>
+          <input id="where" type="text" data-i18n-ph="f_where_ph" placeholder="for example: classroom 3" />
         </div>
       </div>
       <details class="more-time">
-        <summary>Recording time: <span id="timeSummary">read from the video</span></summary>
-        <p class="muted">FoundIt reads when the video was recorded from the file, so it can answer questions like "yesterday at 4 PM". Only change it if that time is wrong.</p>
-        <label for="recorded">Recording started</label>
+        <summary><span data-i18n="f_time">Recording time:</span> <span id="timeSummary" data-i18n="f_time_auto">read from the video</span></summary>
+        <p class="muted" data-i18n="f_time_help">FoundIt reads when the video was recorded from the file itself. Only change this if that time is wrong.</p>
+        <label for="recorded" data-i18n="f_started">Recording started</label>
         <input id="recorded" type="datetime-local" step="1" />
       </details>
       <div class="actions">
-        <button class="btn" type="button" id="upload">Upload and analyse</button>
+        <button class="btn" type="button" id="upload" data-i18n="f_upload">Upload and analyse</button>
       </div>
       <div class="job" id="uploadJob" aria-live="polite"></div>
 
-      <h2>Or try sample footage</h2>
-      <p class="lede">Real clips from the CAVIAR research dataset (EC Funded CAVIAR project/IST 2001 37540, CC BY-SA), filmed in 2003 in a building lobby, and one simulated classroom clip. All are replayed as if recorded just now.</p>
+      <h2 data-i18n="f_samples">Or load sample footage</h2>
+      <p class="lede" data-i18n="f_samples_lede">Clips from the CAVIAR research dataset (EC Funded CAVIAR project/IST 2001 37540, CC BY-SA) and a simulated classroom. They are replayed as if recorded just now.</p>
       <div class="samples" id="samples"></div>
       <div class="job" id="sampleJob" aria-live="polite"></div>
 
-      <h2>Recordings on file</h2>
-      <div id="recordings" class="muted">Loading…</div>
+      <h2 data-i18n="f_onfile">Recordings on file</h2>
+      <div id="recordings" class="muted" data-i18n="loading">Loading…</div>
     </div>
   </section>
 
   <!-- ================= About ================= -->
   <section class="panel page" id="about" role="tabpanel" aria-labelledby="tab-about">
     <div class="page-inner">
-      <h1>How it works</h1>
-      <p class="lede">FoundIt is a lost-and-found assistant that searches recorded camera footage instead of a box of lost property.</p>
-      <ol class="steps">
-        <li>Each recording is analysed for items that were put down and stayed put, and for how long nobody was near them.</li>
-        <li>You describe what you lost. The assistant reads the colour, item and time from your message and searches those records.</li>
-        <li>Possible matches come back with the video cued to the moment, plus anything that could not be checked.</li>
-      </ol>
-      <h2>What it can't do yet</h2>
+      <h1 data-i18n="a_title">How FoundIt works</h1>
+      <p class="lede" data-i18n="a_lede">FoundIt is an AI agent: several parts that work together, each doing one job it is good at.</p>
+      <div class="pipeline">
+        <div class="pipe"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="10" rx="2" fill="none" stroke="#edbe4c" stroke-width="2"/><path d="M16 10l5-3v10l-5-3" fill="none" stroke="#edbe4c" stroke-width="2"/></svg></div>
+          <h3 data-i18n="pl1_t">Prepare</h3><p data-i18n="pl1_p">The video is converted and its recording time is read.</p><small>FFmpeg</small></div>
+        <div class="pipe"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="#edbe4c"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="#edbe4c" stroke-width="2"/></svg></div>
+          <h3 data-i18n="pl2_t">Detect</h3><p data-i18n="pl2_p">Finds anything new that appears and then stays still.</p><small>OpenCV</small></div>
+        <div class="pipe"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="#edbe4c" stroke-width="2"/><path d="M12 9v4l3 2M9 2h6" stroke="#edbe4c" stroke-width="2" stroke-linecap="round"/></svg></div>
+          <h3 data-i18n="pl3_t">Judge</h3><p data-i18n="pl3_p">Decides if the item was left alone, and keeps three separate times.</p><small data-i18n="pl3_s">Our logic</small></div>
+        <div class="pipe ai"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a3 3 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1" fill="none" stroke="#1d2433" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+          <h3 data-i18n="pl4_t">Describe</h3><p data-i18n="pl4_p">A vision model looks at each item and writes what it is and its colour.</p><small>GPT-4o-mini · YOLOE</small></div>
+        <div class="pipe ai"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z" fill="none" stroke="#1d2433" stroke-width="2" stroke-linejoin="round"/></svg></div>
+          <h3 data-i18n="pl5_t">Answer</h3><p data-i18n="pl5_p">The language model writes the reply using only checked facts. Code checks it first.</p><small>GPT-4o-mini</small></div>
+      </div>
+      <h2 data-i18n="a_limits">What it can't do yet</h2>
       <ul class="plain">
-        <li>It sees colour and position, not what kind of item something is. Always watch the clip.</li>
-        <li>Anything already in view when recording starts cannot be detected.</li>
-        <li>The camera has to stay still.</li>
-        <li>It cannot confirm that an item reached the front desk, because there are no intake records.</li>
-        <li>No faces are recognised and nobody is identified. Audio is never used.</li>
+        <li data-i18n="l1">The camera has to stay still, like a real security camera.</li>
+        <li data-i18n="l2">Anything already in view when the recording starts cannot be detected.</li>
+        <li data-i18n="l3">Fabric that moves, like a blanket, can sometimes look like a new item. Always watch the clip.</li>
+        <li data-i18n="l4">It cannot confirm that an item reached the front desk, because there are no staff records yet.</li>
+        <li data-i18n="l5">No faces are recognised and nobody is identified. Audio is never used.</li>
       </ul>
-      <h2>System status</h2>
-      <ul class="checks" id="checks"><li>Loading…</li></ul>
-      <footer>FoundIt, WAICY 2026, LLM and AI agent track.</footer>
+      <details class="tech"><summary data-i18n="a_status">Technical status</summary>
+        <ul class="checks" id="checks"><li data-i18n="loading">Loading…</li></ul>
+      </details>
+      <footer class="small">FoundIt · WAICY 2026 · LLM and AI Agent track</footer>
     </div>
   </section>
 </main>
@@ -331,163 +547,265 @@
 (() => {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const thread = $('thread'), log = $('log'), input = $('input'), sendBtn = $('send');
-const TABS = ['chat', 'footage', 'about'];
-let busy = false;
 
-const STATE = {
-  likely_unattended: 'Left unattended',
-  possibly_unattended: 'Possibly unattended',
-  moved: 'Picked up or moved',
-  stationary: 'People close by',
-  seen: 'Seen',
-  uncertain: 'Uncertain',
+// ---------------- language ----------------
+const T = {
+  en: {
+    tab_home: 'Home', tab_chat: 'Search footage', tab_footage: 'Add footage', tab_about: 'How it works',
+    hero_tag: 'AI lost-and-found assistant',
+    hero_title: 'Lost something at school? <em>Just ask.</em>',
+    hero_sub: "FoundIt searches the school's camera footage for you and shows you the exact moment your item was left, circled in red. No more scrolling through hours of video.",
+    cta_demo: 'Watch a demo', cta_search: 'Search real footage',
+    trust_1: 'English and Arabic', trust_2: 'No face recognition', trust_3: 'Gold medal, WAICY 2026',
+    hero_you: 'You', hero_q: 'Have you seen a black jacket? I lost it today.', hero_found: 'Found at 14:22',
+    how_title: 'How it works, in three steps',
+    how_lede: 'FoundIt watches the footage before anyone asks, so answers take seconds instead of hours.',
+    s1_t: 'Ask like a person', s1_p: 'Type what you lost and when, in English or Arabic, or upload a photo of the item.',
+    s2_t: 'AI searches the footage', s2_p: 'Computer vision finds items that were put down and left alone, and an AI model describes each one.',
+    s3_t: 'Watch the exact moment', s3_p: 'You get one clear answer and the video from that second, with your item circled in red.',
+    demos_title: 'Try it: three ready-made demos',
+    demos_lede: 'Each demo is a recording processed by FoundIt. Pick one, ask the question, and watch what it finds.',
+    promise_title: 'Honest by design',
+    promise_lede: 'A school camera system has to be trusted. FoundIt follows four rules it never breaks.',
+    p1_t: 'Only what the camera saw', p1_p: "Every answer comes from recorded footage. The AI can't invent a time or a place.",
+    p2_t: 'No faces, no names', p2_p: 'FoundIt follows items, not people. It never recognises or identifies anyone.',
+    p3_t: "Says what it couldn't check", p3_p: '"No match" never means "it isn\'t there". Gaps in the footage are always shown.',
+    p4_t: "Your photo isn't kept", p4_p: 'Photos are used for one search and then thrown away. Audio is never used.',
+    foot_1: 'FoundIt · First place and gold medal, World Artificial Intelligence Competition for Youth (WAICY) 2026',
+    foot_2: 'Hosted by Okal',
+    real: 'Real footage', simulated: 'Simulated', run_demo: 'Run this demo', preparing: 'Preparing…',
+    back: '← All demos', ask_label: 'Describe what you lost', ask_ph: 'What did you lose, and when?',
+    demo_hello: 'This is a demo. Ask about the video, or tap a question:',
+    demo_note: 'In this demo, "today" means the day the video was recorded.',
+    demo_wait: 'This demo is still being prepared on the server. It takes a minute the first time.',
+    remove: 'Remove', hint: 'Answers come only from the footage on file. Photos are used for the search and not kept.',
+    welcome_t: "Hi, I'm FoundIt.", welcome_p: "Tell me what you lost and roughly when. I'll search the camera footage and show you the moment I find it.",
+    can_search: (n, day) => `I can search ${n} recording${n === 1 ? '' : 's'}${day ? `, the newest from ${day}` : ''}.`,
+    no_footage: "There's no footage to search yet. Watch a ready-made demo, or add your own recording.",
+    see_demos: 'Watch a demo', add_footage: 'Add my own footage',
+    searching: 'Searching', search_failed: "The search didn't run:", try_again: 'Try again in a moment.',
+    play: 'Play from this moment', watch: 'Watch', close: 'Close', circled: 'The item is circled in red',
+    others: n => `Show ${n} other possible match${n === 1 ? '' : 'es'}`,
+    couldnt: n => `What I couldn't check (${n})`, at: 'at', ai_note: 'Written with AI. It can only use what the search found.',
+    any_left: d => `Was anything left behind on ${d}?`, no_video_demo: 'This is a built-in example record, so there is no video to play.',
+    no_video: 'The video for this moment is no longer available.', what_seen: 'What the camera saw',
+    photo_ready: 'Photo ready. Add a note (for example when you lost it) and press send.',
+    not_photo: "That file isn't a photo. Choose a JPEG or PNG.", photo_big: 'That photo is larger than 8 MB. Choose a smaller one.',
+    can_you_find: 'Can you find this?',
+    f_title: 'Add footage', f_lede: 'Add recordings for FoundIt to search. A phone on a shelf works: keep it still and point it at the room you want to watch.',
+    f_add: 'Add a recording', f_drop: 'Drop a video here', f_choose: 'Choose a file', f_where: 'Where was the camera? (optional)', f_where_ph: 'for example: classroom 3',
+    f_time: 'Recording time:', f_time_auto: 'read from the video', f_time_you: 'set by you', f_time_help: 'FoundIt reads when the video was recorded from the file itself. Only change this if that time is wrong.',
+    f_started: 'Recording started', f_upload: 'Upload and analyse', f_samples: 'Or load sample footage',
+    f_samples_lede: 'Clips from the CAVIAR research dataset (EC Funded CAVIAR project/IST 2001 37540, CC BY-SA) and a simulated classroom. They are replayed as if recorded just now.',
+    f_onfile: 'Recordings on file', loading: 'Loading…',
+    not_video: "That file isn't a video. Choose an MP4, MOV or similar.", choose_first: 'Choose a video first.',
+    uploading: p => `Uploading… ${p}%`, analysing: 'Upload finished. Analysing the video…', retrying: p => `Connection hiccup, retrying… (${p}%)`,
+    dropped: 'The connection dropped while uploading. Check your internet and try again.',
+    not_processed: "The video wasn't processed:", sample_failed: "The sample didn't load:",
+    done_found: n => `Done. Found ${n} item${n === 1 ? '' : 's'} put down in this recording.`, ask_chat: 'Ask about it in the chat',
+    new_ready: 'The new recording is ready to search.', nothing_yet: 'Nothing yet. Add a recording or load a sample above.',
+    items_n: n => `${n} item${n === 1 ? '' : 's'}`, built_in: 'Built-in example records', no_video_rec: 'Example records that come with the app. There is no video for them.',
+    nothing_left: 'No item was put down and left in this recording.', delete_rec: 'Delete this recording',
+    confirm_delete: "Delete this recording and everything found in it? This can't be undone.",
+    put_down: 'put down', picked_up: 'picked up', nobody_near: 'nobody near it from here', unclear: 'Unclear', item: 'item',
+    waiting_prev: 'Waiting for the previous video to finish…', working: 'Working…', rec_list_failed: "The list of recordings didn't load. Refresh the page to try again.",
+    a_title: 'How FoundIt works', a_lede: 'FoundIt is an AI agent: several parts that work together, each doing one job it is good at.',
+    pl1_t: 'Prepare', pl1_p: 'The video is converted and its recording time is read.',
+    pl2_t: 'Detect', pl2_p: 'Finds anything new that appears and then stays still.',
+    pl3_t: 'Judge', pl3_p: 'Decides if the item was left alone, and keeps three separate times.', pl3_s: 'Our logic',
+    pl4_t: 'Describe', pl4_p: 'A vision model looks at each item and writes what it is and its colour.',
+    pl5_t: 'Answer', pl5_p: 'The language model writes the reply using only checked facts. Code checks it first.',
+    a_limits: "What it can't do yet",
+    l1: 'The camera has to stay still, like a real security camera.',
+    l2: 'Anything already in view when the recording starts cannot be detected.',
+    l3: 'Fabric that moves, like a blanket, can sometimes look like a new item. Always watch the clip.',
+    l4: 'It cannot confirm that an item reached the front desk, because there are no staff records yet.',
+    l5: 'No faces are recognised and nobody is identified. Audio is never used.',
+    a_status: 'Technical status', status_failed: "Status didn't load.",
+    states: { likely_unattended: 'Left unattended', possibly_unattended: 'Possibly unattended', moved: 'Picked up or moved',
+      stationary: 'People close by', seen: 'Seen', uncertain: 'Uncertain' },
+  },
+  ar: {
+    tab_home: 'الرئيسية', tab_chat: 'ابحث في التسجيلات', tab_footage: 'أضف تسجيلًا', tab_about: 'كيف يعمل',
+    hero_tag: 'مساعد ذكي للمفقودات',
+    hero_title: 'أضعت شيئًا في المدرسة؟ <em>اسأل فقط.</em>',
+    hero_sub: 'يبحث FoundIt في تسجيلات كاميرات المدرسة نيابةً عنك، ويريك اللحظة التي تُرك فيها غرضك بالضبط، محاطًا بدائرة حمراء. لا حاجة بعد اليوم لمشاهدة ساعات من الفيديو.',
+    cta_demo: 'شاهد عرضًا تجريبيًا', cta_search: 'ابحث في تسجيلات حقيقية',
+    trust_1: 'العربية والإنجليزية', trust_2: 'بدون التعرّف على الوجوه', trust_3: 'الميدالية الذهبية في WAICY 2026',
+    hero_you: 'أنت', hero_q: 'هل رأيت جاكيتًا أسود؟ أضعته اليوم.', hero_found: 'وُجد الساعة 14:22',
+    how_title: 'كيف يعمل، في ثلاث خطوات',
+    how_lede: 'يشاهد FoundIt التسجيلات قبل أن يسأل أحد، لذلك يأتي الجواب في ثوانٍ بدل ساعات.',
+    s1_t: 'اسأل كما تسأل شخصًا', s1_p: 'اكتب ما أضعته ومتى، بالعربية أو الإنجليزية، أو ارفع صورة للغرض.',
+    s2_t: 'الذكاء الاصطناعي يبحث في التسجيلات', s2_p: 'تجد الرؤية الحاسوبية الأغراض التي وُضعت ثم تُركت، ويصف نموذج ذكاء اصطناعي كل غرض.',
+    s3_t: 'شاهد اللحظة بالضبط', s3_p: 'تحصل على جواب واحد واضح، والفيديو من تلك الثانية، وغرضك محاط بدائرة حمراء.',
+    demos_title: 'جرّبه: ثلاثة عروض جاهزة',
+    demos_lede: 'كل عرض هو تسجيل عالجه FoundIt. اختر واحدًا، واطرح السؤال، وشاهد ما يجده.',
+    promise_title: 'الأمانة جزء من التصميم',
+    promise_lede: 'نظام كاميرات المدرسة يجب أن يكون موثوقًا. يلتزم FoundIt بأربع قواعد لا يكسرها أبدًا.',
+    p1_t: 'فقط ما رأته الكاميرا', p1_p: 'كل جواب يأتي من تسجيل حقيقي. لا يستطيع الذكاء الاصطناعي اختلاق وقت أو مكان.',
+    p2_t: 'لا وجوه ولا أسماء', p2_p: 'يتتبع FoundIt الأغراض لا الأشخاص، ولا يتعرّف على أي أحد.',
+    p3_t: 'يخبرك بما لم يستطع فحصه', p3_p: '"لم يُعثر على تطابق" لا تعني أبدًا "الغرض غير موجود". تظهر الفجوات في التسجيلات دائمًا.',
+    p4_t: 'صورتك لا تُحفظ', p4_p: 'تُستخدم الصور لبحث واحد ثم تُحذف. ولا يُستخدم الصوت أبدًا.',
+    foot_1: 'FoundIt · المركز الأول والميدالية الذهبية في مسابقة الذكاء الاصطناعي العالمية للشباب (WAICY) 2026',
+    foot_2: 'باستضافة Okal',
+    real: 'تصوير حقيقي', simulated: 'محاكاة', run_demo: 'شغّل هذا العرض', preparing: 'جارٍ التجهيز…',
+    back: '→ كل العروض', ask_label: 'صف ما أضعته', ask_ph: 'ماذا أضعت، ومتى؟',
+    demo_hello: 'هذا عرض تجريبي. اسأل عن الفيديو، أو اضغط على أحد الأسئلة:',
+    demo_note: 'في هذا العرض، كلمة "اليوم" تعني يوم تسجيل الفيديو.',
+    demo_wait: 'ما زال هذا العرض قيد التجهيز على الخادم. يستغرق ذلك دقيقة في المرة الأولى.',
+    remove: 'إزالة', hint: 'الأجوبة تأتي فقط من التسجيلات المحفوظة. تُستخدم الصور للبحث ولا تُحفظ.',
+    welcome_t: 'مرحبًا، أنا FoundIt.', welcome_p: 'أخبرني ماذا أضعت ومتى تقريبًا، وسأبحث في تسجيلات الكاميرات وأريك اللحظة التي أجده فيها.',
+    can_search: (n, day) => `يمكنني البحث في ${n} ${n === 1 ? 'تسجيل' : 'تسجيلات'}${day ? `، أحدثها من ${day}` : ''}.`,
+    no_footage: 'لا توجد تسجيلات للبحث فيها بعد. شاهد عرضًا جاهزًا، أو أضف تسجيلك.',
+    see_demos: 'شاهد عرضًا', add_footage: 'أضف تسجيلي',
+    searching: 'جارٍ البحث', search_failed: 'لم يتم البحث:', try_again: 'حاول مرة أخرى بعد قليل.',
+    play: 'شغّل من هذه اللحظة', watch: 'شاهد', close: 'إغلاق', circled: 'الغرض محاط بدائرة حمراء',
+    others: n => `اعرض ${n} ${n === 1 ? 'تطابقًا محتملًا آخر' : 'تطابقات محتملة أخرى'}`,
+    couldnt: n => `ما لم أستطع فحصه (${n})`, at: 'الساعة', ai_note: 'مكتوب بالذكاء الاصطناعي، ولا يستخدم إلا ما وجده البحث.',
+    any_left: d => `هل تُرك شيء يوم ${d}؟`, no_video_demo: 'هذا سجل مثال مدمج، لذلك لا يوجد فيديو لتشغيله.',
+    no_video: 'فيديو هذه اللحظة لم يعد متاحًا.', what_seen: 'ما رأته الكاميرا',
+    photo_ready: 'الصورة جاهزة. أضف ملاحظة (مثل متى أضعته) واضغط إرسال.',
+    not_photo: 'هذا الملف ليس صورة. اختر JPEG أو PNG.', photo_big: 'الصورة أكبر من 8 ميجابايت. اختر صورة أصغر.',
+    can_you_find: 'هل يمكنك إيجاد هذا؟',
+    f_title: 'أضف تسجيلًا', f_lede: 'أضف تسجيلات ليبحث فيها FoundIt. يكفي جوال على رف: ثبّته ووجّهه إلى المكان الذي تريد مراقبته.',
+    f_add: 'أضف تسجيلًا', f_drop: 'أسقط الفيديو هنا', f_choose: 'اختر ملفًا', f_where: 'أين كانت الكاميرا؟ (اختياري)', f_where_ph: 'مثلًا: الفصل 3',
+    f_time: 'وقت التسجيل:', f_time_auto: 'يُقرأ من الفيديو', f_time_you: 'حددته أنت', f_time_help: 'يقرأ FoundIt وقت التسجيل من الملف نفسه. غيّره فقط إذا كان الوقت خاطئًا.',
+    f_started: 'بداية التسجيل', f_upload: 'ارفع وحلّل', f_samples: 'أو حمّل تسجيلًا نموذجيًا',
+    f_samples_lede: 'مقاطع من قاعدة بيانات CAVIAR البحثية (EC Funded CAVIAR project/IST 2001 37540، CC BY-SA) وفصل محاكى. تُعرض كأنها سُجّلت الآن.',
+    f_onfile: 'التسجيلات المحفوظة', loading: 'جارٍ التحميل…',
+    not_video: 'هذا الملف ليس فيديو. اختر MP4 أو MOV أو ما يشبههما.', choose_first: 'اختر فيديو أولًا.',
+    uploading: p => `جارٍ الرفع… ${p}%`, analysing: 'اكتمل الرفع. جارٍ تحليل الفيديو…', retrying: p => `انقطاع بسيط، نعيد المحاولة… (${p}%)`,
+    dropped: 'انقطع الاتصال أثناء الرفع. تحقق من الإنترنت وحاول مرة أخرى.',
+    not_processed: 'لم تتم معالجة الفيديو:', sample_failed: 'لم يتم تحميل النموذج:',
+    done_found: n => `تم. وُجد ${n} ${n === 1 ? 'غرض وُضع' : 'أغراض وُضعت'} في هذا التسجيل.`, ask_chat: 'اسأل عنه في المحادثة',
+    new_ready: 'التسجيل الجديد جاهز للبحث.', nothing_yet: 'لا شيء بعد. أضف تسجيلًا أو حمّل نموذجًا من الأعلى.',
+    items_n: n => `${n} ${n === 1 ? 'غرض' : 'أغراض'}`, built_in: 'سجلات أمثلة مدمجة', no_video_rec: 'سجلات أمثلة تأتي مع التطبيق، ولا يوجد لها فيديو.',
+    nothing_left: 'لم يوضع أي غرض ويُترك في هذا التسجيل.', delete_rec: 'احذف هذا التسجيل',
+    confirm_delete: 'هل تريد حذف هذا التسجيل وكل ما وُجد فيه؟ لا يمكن التراجع عن ذلك.',
+    put_down: 'وُضع', picked_up: 'أُخذ', nobody_near: 'لا أحد قربه من هنا', unclear: 'غير واضح', item: 'غرض',
+    waiting_prev: 'بانتظار انتهاء الفيديو السابق…', working: 'جارٍ العمل…', rec_list_failed: 'لم تُحمّل قائمة التسجيلات. حدّث الصفحة وحاول مرة أخرى.',
+    a_title: 'كيف يعمل FoundIt', a_lede: 'FoundIt وكيل ذكاء اصطناعي: عدة أجزاء تعمل معًا، كل جزء يؤدي مهمة واحدة يجيدها.',
+    pl1_t: 'التجهيز', pl1_p: 'يُحوَّل الفيديو ويُقرأ وقت تسجيله.',
+    pl2_t: 'الاكتشاف', pl2_p: 'يجد أي شيء جديد يظهر ثم يبقى ثابتًا.',
+    pl3_t: 'الحكم', pl3_p: 'يقرر إن كان الغرض قد تُرك وحده، ويحفظ ثلاثة أوقات منفصلة.', pl3_s: 'منطقنا الخاص',
+    pl4_t: 'الوصف', pl4_p: 'ينظر نموذج رؤية إلى كل غرض ويكتب ما هو ولونه.',
+    pl5_t: 'الإجابة', pl5_p: 'يكتب نموذج اللغة الرد من الحقائق المؤكدة فقط، ويتحقق منه الكود أولًا.',
+    a_limits: 'ما لا يستطيعه بعد',
+    l1: 'يجب أن تكون الكاميرا ثابتة، مثل كاميرا المراقبة الحقيقية.',
+    l2: 'لا يمكن اكتشاف ما كان ظاهرًا في الصورة منذ بداية التسجيل.',
+    l3: 'القماش المتحرك، مثل البطانية، قد يبدو أحيانًا كغرض جديد. شاهد المقطع دائمًا.',
+    l4: 'لا يمكنه تأكيد أن الغرض وصل إلى مكتب الاستقبال، لعدم وجود سجلات للموظفين بعد.',
+    l5: 'لا يتعرف على الوجوه ولا يحدد هوية أحد، ولا يستخدم الصوت أبدًا.',
+    a_status: 'الحالة التقنية', status_failed: 'لم تُحمّل الحالة.',
+    states: { likely_unattended: 'تُرك دون مراقبة', possibly_unattended: 'ربما تُرك', moved: 'أُخذ أو نُقل',
+      stationary: 'أشخاص بالقرب', seen: 'شوهد', uncertain: 'غير مؤكد' },
+  },
 };
+let lang = 'en';
+try { lang = localStorage.getItem('foundit-lang') === 'ar' ? 'ar' : 'en'; } catch {}
+if (new URLSearchParams(location.search).get('lang') === 'ar') lang = 'ar';
+const t = (key, ...args) => { const v = (T[lang][key] ?? T.en[key]); return typeof v === 'function' ? v(...args) : v; };
+const STATE = s => (T[lang].states[s] || T.en.states[s] || s);
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  $('lang').textContent = lang === 'ar' ? 'English' : 'العربية';
+  $('lang').setAttribute('aria-label', lang === 'ar' ? 'English' : 'العربية');
+  renderDemoCards();
+}
+$('lang').addEventListener('click', () => {
+  lang = lang === 'ar' ? 'en' : 'ar';
+  try { localStorage.setItem('foundit-lang', lang); } catch {}
+  applyLang();
+  if (currentDemo) openDemo(currentDemo.id, true);
+});
+
+// ---------------- tabs ----------------
+const TABS = ['home', 'chat', 'footage', 'about', 'demo'];
+let chatStarted = false;
+function showTab(name) {
+  let demoId = null;
+  if (name && name.startsWith('demo/')) { demoId = name.slice(5); name = 'demo'; }
+  if (!TABS.includes(name)) name = 'home';
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === name));
+  if (name === 'footage') loadRecordings();
+  if (name === 'about') loadChecks();
+  if (name === 'chat') { if (!chatStarted) { chatStarted = true; welcome(); } setTimeout(() => $('input').focus(), 0); }
+  if (name === 'demo' && demoId && (!currentDemo || currentDemo.id !== demoId)) openDemo(demoId);
+  if (name !== 'demo') document.querySelectorAll('#demoVideo video').forEach(v => v.pause());
+  const hash = name === 'demo' && currentDemo ? `demo/${currentDemo.id}` : name;
+  if (location.hash !== '#' + hash) history.replaceState(null, '', '#' + hash);
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+document.querySelector('.brand').addEventListener('click', e => { e.preventDefault(); showTab('home'); });
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-goto]');
+  if (go && !go.closest('.thread')) { showTab(go.dataset.goto); return; }
+  const sc = e.target.closest('[data-scroll]');
+  if (sc) { $(sc.dataset.scroll).scrollIntoView({behavior: 'smooth', block: 'start'}); }
+});
+
+// ---------------- shared rendering ----------------
 const COLOURS = {
   black: '#1f1f1f', white: '#f4f4f4', gray: '#9097a1', grey: '#9097a1', red: '#c7362f', brown: '#7a4a2a',
   orange: '#e07b24', yellow: '#e8c33a', green: '#3f8a4b', blue: '#2f64c2', 'navy blue': '#1f2e5c',
   purple: '#6d43a8', pink: '#e27aa8', beige: '#d8c3a0',
 };
+const AR_COLOURS = { black: 'أسود', white: 'أبيض', gray: 'رمادي', grey: 'رمادي', red: 'أحمر', brown: 'بني', orange: 'برتقالي',
+  yellow: 'أصفر', green: 'أخضر', blue: 'أزرق', 'navy blue': 'كحلي', purple: 'بنفسجي', pink: 'وردي', beige: 'بيج' };
+const AR_ITEMS = { jacket: 'جاكيت', coat: 'معطف', hoodie: 'هودي', sweater: 'كنزة', backpack: 'حقيبة ظهر', bag: 'حقيبة', handbag: 'حقيبة يد',
+  suitcase: 'حقيبة سفر', umbrella: 'مظلة', 'water bottle': 'قارورة ماء', laptop: 'لابتوب', phone: 'جوال', book: 'كتاب', hat: 'قبعة',
+  scarf: 'وشاح', 'lunch box': 'علبة غداء', shoe: 'حذاء', item: 'غرض' };
 const ICON_BOT = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="#edbe4c" stroke-width="2"/><path d="M12 12l4 4" stroke="#edbe4c" stroke-width="2" stroke-linecap="round"/></svg>';
 const ICON_PLAY = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>';
 const ICON_DESK = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 4v4M7 10v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-
-// ---------------- tabs ----------------
-function showTab(name) {
-  if (!TABS.includes(name)) name = 'chat';
-  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
-  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === name));
-  if (name === 'footage') loadRecordings();
-  if (name === 'about') loadChecks();
-  if (name === 'chat') setTimeout(() => input.focus(), 0);
-  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+function capital(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function swatch(colour) {
+  const c = COLOURS[(colour || '').toLowerCase()];
+  return c ? `<span class="swatch" style="background:${c}" aria-hidden="true"></span>` : '';
 }
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
-document.querySelector('.brand').addEventListener('click', e => { e.preventDefault(); showTab('chat'); });
-window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
-
-// ---------------- chat plumbing ----------------
-function scrollDown() { requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; }); }
-function addUser(text) {
-  const el = document.createElement('div');
-  el.className = 'msg user';
-  el.innerHTML = `<div class="bubble-user">${esc(text)}</div>`;
-  thread.appendChild(el); scrollDown();
+function itemName(m) {
+  const type = m.item_type || 'item', colour = (m.colour || '').toLowerCase();
+  if (lang === 'ar') return `${AR_ITEMS[type] || type}${colour ? ' ' + (AR_COLOURS[colour] || colour) : ''}`;
+  return `${colour ? capital(colour) + ' ' : ''}${type}`;
 }
-function addBot(html) {
-  const el = document.createElement('div');
-  el.className = 'msg';
-  el.innerHTML = `<div class="avatar">${ICON_BOT}</div><div class="bot">${html}</div>`;
-  thread.appendChild(el); scrollDown();
-  return el.querySelector('.bot');
+function shortPlace(label) {
+  if (!label) return '';
+  return label.replace(/\s*\(CAVIAR sample: ([^()]*)(\([^)]*\))?\)\s*$/, (_, x) => ` (sample: ${x.trim()})`)
+              .replace(/^CAVIAR sample: ([^()]*)(\([^)]*\))?\s*$/, (_, x) => `Sample: ${x.trim()}`).replace(/\s+/g, ' ').trim();
+}
+function stampFor(m) { return `${m.local_time}  ${STATE(m.state)}`.trim(); }
+function headline(h) {
+  if (lang !== 'ar') return h;
+  const m = /^Possible match at (.+)$/.exec(h || '');
+  if (m) return `تطابق محتمل الساعة ${m[1]}`;
+  const map = { 'No footage available for that period': 'لا توجد تسجيلات لتلك الفترة', 'Which day should I look at?': 'أي يوم أبحث فيه؟',
+    'No match in the footage checked': 'لا يوجد تطابق في التسجيلات التي فُحصت' };
+  return map[h] || h;
 }
 function chips(list, primary) {
   if (!list || !list.length) return '';
-  return `<div class="chips">${list.map((t, i) =>
-    `<button class="chip${primary && i === 0 ? ' primary' : ''}" type="button" data-ask="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
-}
-thread.addEventListener('click', e => {
-  const ask = e.target.closest('[data-ask]');
-  if (ask) { send(ask.dataset.ask); return; }
-  const watch = e.target.closest('[data-watch]');
-  if (watch) { toggleRowPlayer(watch); return; }
-  const replay = e.target.closest('[data-replay]');
-  if (replay) { playFrom($(replay.dataset.replay), replay.dataset.t); return; }
-  const go = e.target.closest('[data-goto]');
-  if (go) { showTab(go.dataset.goto); return; }
-  const sample = e.target.closest('[data-sample]');
-  if (sample) runSampleFromChat(sample.dataset.sample, sample.dataset.title);
-});
-function playFrom(video, seconds) {
-  if (!video) return;
-  video.currentTime = Math.max(0, Number(seconds) - 3);
-  video.play().catch(() => {});
+  return `<div class="chips">${list.map((x, i) =>
+    `<button class="chip${primary && i === 0 ? ' primary' : ''}" type="button" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
 }
 
-let pendingPhoto = null;
-const photoInput = $('photo');
-$('attach').addEventListener('click', () => photoInput.click());
-photoInput.addEventListener('change', () => {
-  const f = photoInput.files[0];
-  if (!f) return;
-  if (!f.type.startsWith('image/')) { addBot('<div class="error">That file isn\'t a photo. Choose a JPEG or PNG.</div>'); return; }
-  if (f.size > 8 * 1024 * 1024) { addBot('<div class="error">That photo is larger than 8 MB. Choose a smaller one.</div>'); return; }
-  pendingPhoto = f;
-  $('photoPreview').src = URL.createObjectURL(f);
-  $('photoName').textContent = 'Photo ready. Add a note (for example when you lost it) and press send.';
-  $('photoChip').classList.add('show');
-  sendBtn.disabled = busy;
-  input.focus();
-});
-$('photoRemove').addEventListener('click', clearPhoto);
-function clearPhoto() {
-  pendingPhoto = null; photoInput.value = '';
-  $('photoChip').classList.remove('show');
-  sendBtn.disabled = busy || !input.value.trim();
-}
-
-function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 160) + 'px'; }
-input.addEventListener('input', () => { autosize(); sendBtn.disabled = busy || (!input.value.trim() && !pendingPhoto); });
-input.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); }
-});
-$('composer').addEventListener('submit', e => { e.preventDefault(); send(input.value); });
-
-async function send(raw) {
-  const text = String(raw || '').trim();
-  const photo = pendingPhoto;
-  if ((!text && !photo) || busy) return;
-  busy = true; sendBtn.disabled = true;
-  input.value = ''; autosize();
-  if (photo) {
-    const el = document.createElement('div');
-    el.className = 'msg user';
-    el.innerHTML = `<div class="bubble-user"><img alt="Your photo" src="${URL.createObjectURL(photo)}" />${esc(text || 'Can you find this?')}</div>`;
-    thread.appendChild(el); scrollDown();
-    clearPhoto();
-  } else {
-    addUser(text);
-  }
-  const holder = addBot('<div class="typing" role="status" aria-label="Searching"><span></span><span></span><span></span></div>');
-  try {
-    let res;
-    if (photo) {
-      const form = new FormData();
-      form.append('photo', photo);
-      form.append('message', text);
-      res = await fetch('/api/chat/photo', {method: 'POST', body: form});
-    } else {
-      res = await fetch('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message: text})});
-    }
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || `The server answered ${res.status}.`);
-    holder.innerHTML = data.conversation ? renderConversation(data.conversation) : renderAnswer(data.answer);
-  } catch (err) {
-    holder.innerHTML = `<div class="error">The search didn't run: ${esc(err.message)} Try again in a moment.</div>`;
-  } finally {
-    busy = false; sendBtn.disabled = !input.value.trim() && !pendingPhoto; scrollDown(); input.focus();
-  }
-}
-
-// ---------------- rendering ----------------
 let playerCount = 0;
 function monitor(url, seek, stampText, box) {
   const id = `player${++playerCount}`;
   const start = Math.max(0, (Number(seek) || 0) - 3);
   const ok = box && [box.x, box.y, box.w, box.h].every(Number.isFinite);
-  // The clip starts 3 s early; the circle comes on at the moment itself,
-  // when the owner has walked away and the item is in plain view.
   const data = ok ? ` data-box="${esc(JSON.stringify(box))}" data-ring-from="${Number(seek) || 0}"` : '';
   return {id, html: `<div class="monitor">
     <video id="${id}" controls playsinline preload="metadata" src="${esc(url)}#t=${start}"${data}></video>
-    ${ok ? '<div class="ring" aria-hidden="true"></div><div class="ring-label" role="status">The item is circled in red</div>' : ''}
+    ${ok ? `<div class="ring" aria-hidden="true"></div><div class="ring-label" role="status">${esc(t('circled'))}</div>` : ''}
     <div class="stamp"><span class="rec"></span>${esc(stampText)}</div></div>`};
 }
-
-// Circle the item for the first few seconds of its clip, so a visitor
-// can find it in the picture. The box is a fraction of the video frame;
-// the video is letterboxed (object-fit: contain), so place it on the
-// part of the element the picture actually covers.
 const RING_SECONDS = 6;
 function placeRing(video) {
   const mon = video.closest('.monitor');
@@ -495,8 +813,8 @@ function placeRing(video) {
   if (!ring || !video.videoWidth) return;
   const box = JSON.parse(video.dataset.box);
   const from = Number(video.dataset.ringFrom) || 0;
-  const t = video.currentTime;
-  const show = t >= from + 0.5 && t <= from + 0.5 + RING_SECONDS;
+  const tt = video.currentTime;
+  const show = tt >= from + 0.5 && tt <= from + 0.5 + RING_SECONDS;
   const ew = video.clientWidth, eh = video.clientHeight;
   const scale = Math.min(ew / video.videoWidth, eh / video.videoHeight);
   const pw = video.videoWidth * scale, ph = video.videoHeight * scale;
@@ -506,139 +824,289 @@ function placeRing(video) {
   const cx = ox + (box.x + box.w / 2) * pw, cy = oy + (box.y + box.h / 2) * ph;
   Object.assign(ring.style, {left: `${cx - w / 2}px`, top: `${cy - h / 2}px`, width: `${w}px`, height: `${h}px`});
   ring.classList.toggle('show', show);
-  mon.querySelector('.ring-label').classList.toggle('show', show);
+  const label = mon.querySelector('.ring-label');
+  if (label) label.classList.toggle('show', show);
 }
 ['loadedmetadata', 'timeupdate', 'seeked', 'play'].forEach(type => document.addEventListener(type, e => {
   if (e.target.tagName === 'VIDEO' && e.target.dataset.box) placeRing(e.target);
 }, true));
 window.addEventListener('resize', () => document.querySelectorAll('video[data-box]').forEach(placeRing));
-function swatch(colour) {
-  const c = COLOURS[(colour || '').toLowerCase()];
-  return c ? `<span class="swatch" style="background:${c}" aria-hidden="true"></span>` : '';
+function playFrom(video, seconds) {
+  if (!video) return;
+  video.currentTime = Math.max(0, Number(seconds) - 3);
+  video.play().catch(() => {});
 }
-function capital(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
-function itemName(m) { return `${m.colour ? capital(m.colour) + ' ' : ''}${m.item_type || 'item'}`; }
-function shortPlace(label) {
-  if (!label) return 'Location not recorded';
-  return label.replace(/\s*\(CAVIAR sample: ([^()]*)(\([^)]*\))?\)\s*$/, (_, t) => ` (sample: ${t.trim()})`)
-              .replace(/^CAVIAR sample: ([^()]*)(\([^)]*\))?\s*$/, (_, t) => `Sample: ${t.trim()}`).replace(/\s+/g, ' ').trim();
-}
-function stampFor(m) { return `${m.local_time}  ${STATE[m.state] || ''}`.trim(); }
 
-const AI_NOTE = '<p class="ai-note">Written with AI. It can only use what the search found.</p>';
 function renderConversation(c) {
-  return `<p>${esc(c.text)}</p>${c.phrased_by === 'llm' ? AI_NOTE : ''}${chips(c.suggestions)}`;
+  return `<p>${esc(c.text)}</p>${c.phrased_by === 'llm' ? `<p class="ai-note">${esc(t('ai_note'))}</p>` : ''}${chips(c.suggestions)}`;
 }
-
-function renderAnswer(a) {
+function renderAnswer(a, opts = {}) {
   const matches = a.matches || [];
-  let html = `<h2>${esc(a.headline)}</h2><p>${esc(a.lead || a.body)}</p>${a.phrased_by === 'llm' ? AI_NOTE : ''}`;
+  let html = `<h2>${esc(headline(a.headline))}</h2><p>${esc(a.lead || a.body)}</p>${a.phrased_by === 'llm' ? `<p class="ai-note">${esc(t('ai_note'))}</p>` : ''}`;
   if (matches.length) {
     html += evidenceCard(matches[0]);
     if (matches.length > 1) {
       const more = matches.slice(1, 8);
-      html += `<details class="others"><summary>Show ${more.length} other possible match${more.length === 1 ? '' : 'es'}</summary>${more.map(rowHtml).join('')}</details>`;
+      html += `<details class="others"><summary>${esc(t('others', more.length))}</summary>${more.map(rowHtml).join('')}</details>`;
     }
   }
   if (a.clarifying_question) html += `<p><b>${esc(a.clarifying_question)}</b></p>`;
-  if (a.available_dates && a.available_dates.length) {
-    html += chips(a.available_dates.slice(-4).reverse().map(d => `Was anything left behind on ${d}?`), true);
+  if (!opts.demo && a.available_dates && a.available_dates.length) {
+    html += chips(a.available_dates.slice(-4).reverse().map(d => t('any_left', d)), true);
   }
   const limits = a.coverage_limitations || [];
   if (limits.length) {
-    html += `<details class="limits"><summary>What I couldn't check (${limits.length})</summary><ul>${
+    html += `<details class="limits"><summary>${esc(t('couldnt', limits.length))}</summary><ul>${
       limits.map(l => `<li>${esc(l.description)}</li>`).join('')}</ul></details>`;
   }
   if (a.handover && a.handover.note) html += `<div class="handover">${ICON_DESK}<span>${esc(a.handover.note)}</span></div>`;
   if (a.scope_statement) html += `<p class="muted">${esc(a.scope_statement)}</p>`;
   return html;
 }
-
 function evidenceCard(m) {
   let media, playerId = null;
   if (m.media_url) {
     const mon = monitor(m.media_url, m.seek_to_s, stampFor(m), m.item_box);
     media = mon.html; playerId = mon.id;
   } else if (m.evidence_available) {
-    media = '<div class="no-video">This is a built-in demo record, so there is no video to play.</div>';
+    media = `<div class="no-video">${esc(t('no_video_demo'))}</div>`;
   } else {
-    media = '<div class="no-video">The video for this moment is no longer available.</div>';
+    media = `<div class="no-video">${esc(t('no_video'))}</div>`;
   }
   return `<div class="evidence">${media}<div class="evidence-body"><div class="evidence-head">
-    ${m.crop_url ? `<img class="crop" src="${esc(m.crop_url)}" alt="What the camera saw" />` : ''}<div>
+    ${m.crop_url ? `<img class="crop" src="${esc(m.crop_url)}" alt="${esc(t('what_seen'))}" />` : ''}<div>
     <div class="item-line">${swatch(m.colour)}<span class="item-name">${esc(itemName(m))}</span>
-      <span class="pill ${esc(m.state)}">${esc(STATE[m.state] || m.state)}</span>
-      <span class="muted">at ${esc(m.local_time)}</span></div>
-    <p>${esc(shortPlace(m.location_label))}</p></div></div>
-    ${m.caption ? `<p>${esc(m.caption)}</p>` : ''}
-    ${playerId ? `<div class="actions"><button class="btn" type="button" data-replay="${playerId}" data-t="${Number(m.seek_to_s) || 0}">${ICON_PLAY} Play from this moment</button></div>` : ''}
+      <span class="pill ${esc(m.state)}">${esc(STATE(m.state))}</span>
+      <span class="muted">${esc(t('at'))} ${esc(m.local_time)}</span></div>
+    ${shortPlace(m.location_label) ? `<p>${esc(shortPlace(m.location_label))}</p>` : ''}</div></div>
+    ${m.caption && lang !== 'ar' ? `<p>${esc(m.caption)}</p>` : ''}
+    ${playerId ? `<div class="actions"><button class="btn" type="button" data-replay="${playerId}" data-t="${Number(m.seek_to_s) || 0}">${ICON_PLAY} ${esc(t('play'))}</button></div>` : ''}
   </div></div>`;
 }
-
 function rowHtml(m) {
   return `<div class="row"><div class="row-head">
     <span class="row-time">${esc(m.local_time)}</span>${m.crop_url ? `<img class="crop" src="${esc(m.crop_url)}" alt="" />` : swatch(m.colour)}
-    <span>${esc(itemName(m))}</span><span class="pill ${esc(m.state)}">${esc(STATE[m.state] || m.state)}</span>
-    ${m.media_url ? `<button class="btn ghost" type="button" data-watch="1" data-url="${esc(m.media_url)}" data-t="${Number(m.seek_to_s) || 0}" data-stamp="${esc(stampFor(m))}" data-box="${esc(m.item_box ? JSON.stringify(m.item_box) : '')}" aria-expanded="false">${ICON_PLAY} Watch</button>` : ''}
-  </div><div class="muted" style="margin-top:4px">${esc(shortPlace(m.location_label))}</div></div>`;
+    <span>${esc(itemName(m))}</span><span class="pill ${esc(m.state)}">${esc(STATE(m.state))}</span>
+    ${m.media_url ? `<button class="btn ghost" type="button" data-watch="1" data-url="${esc(m.media_url)}" data-t="${Number(m.seek_to_s) || 0}" data-stamp="${esc(stampFor(m))}" data-box="${esc(m.item_box ? JSON.stringify(m.item_box) : '')}" aria-expanded="false">${ICON_PLAY} ${esc(t('watch'))}</button>` : ''}
+  </div>${shortPlace(m.location_label) ? `<div class="muted" style="margin-top:4px">${esc(shortPlace(m.location_label))}</div>` : ''}</div>`;
 }
-
 function toggleRowPlayer(btn) {
   const row = btn.closest('.row');
   const existing = row.querySelector('.monitor');
-  if (existing) {
-    existing.remove(); btn.setAttribute('aria-expanded', 'false'); btn.innerHTML = `${ICON_PLAY} Watch`;
-    return;
-  }
+  if (existing) { existing.remove(); btn.setAttribute('aria-expanded', 'false'); btn.innerHTML = `${ICON_PLAY} ${esc(t('watch'))}`; return; }
   let box = null;
   try { box = btn.dataset.box ? JSON.parse(btn.dataset.box) : null; } catch { box = null; }
   const mon = monitor(btn.dataset.url, btn.dataset.t, btn.dataset.stamp, box);
   row.insertAdjacentHTML('beforeend', mon.html);
-  btn.setAttribute('aria-expanded', 'true'); btn.textContent = 'Close';
+  btn.setAttribute('aria-expanded', 'true'); btn.textContent = t('close');
   const v = $(mon.id);
   v.addEventListener('loadedmetadata', () => { v.play().catch(() => {}); }, {once: true});
 }
 
-// ---------------- welcome ----------------
-let samples = [];
+// One chat engine, used by the real chat and by each demo.
+function makeChat({thread, log, input, sendBtn, endpoint, demo}) {
+  const chat = { busy: false };
+  const scrollDown = () => requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  chat.scrollDown = scrollDown;
+  chat.addUser = (html) => {
+    const el = document.createElement('div');
+    el.className = 'msg user';
+    el.innerHTML = `<div class="bubble-user">${html}</div>`;
+    thread.appendChild(el); scrollDown();
+  };
+  chat.addBot = (html) => {
+    const el = document.createElement('div');
+    el.className = 'msg';
+    el.innerHTML = `<div class="avatar">${ICON_BOT}</div><div class="bot">${html}</div>`;
+    thread.appendChild(el); scrollDown();
+    return el.querySelector('.bot');
+  };
+  thread.addEventListener('click', e => {
+    const ask = e.target.closest('[data-ask]');
+    if (ask) { chat.send(ask.dataset.ask); return; }
+    const watch = e.target.closest('[data-watch]');
+    if (watch) { toggleRowPlayer(watch); return; }
+    const replay = e.target.closest('[data-replay]');
+    if (replay) { playFrom($(replay.dataset.replay), replay.dataset.t); return; }
+    const go = e.target.closest('[data-goto]');
+    if (go) { showTab(go.dataset.goto); return; }
+    const sample = e.target.closest('[data-sample]');
+    if (sample && chat.onSample) chat.onSample(sample.dataset.sample, sample.dataset.title);
+  });
+  const autosize = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 160) + 'px'; };
+  chat.refresh = () => { sendBtn.disabled = chat.busy || (!input.value.trim() && !chat.photo); };
+  input.addEventListener('input', () => { autosize(); chat.refresh(); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chat.send(input.value); }
+  });
+  input.form.addEventListener('submit', e => { e.preventDefault(); chat.send(input.value); });
+  chat.send = async (raw) => {
+    const text = String(raw || '').trim();
+    const photo = chat.photo;
+    if ((!text && !photo) || chat.busy) return;
+    chat.busy = true; sendBtn.disabled = true;
+    input.value = ''; autosize();
+    if (photo) {
+      chat.addUser(`<img alt="" src="${URL.createObjectURL(photo)}" />${esc(text || t('can_you_find'))}`);
+      chat.clearPhoto && chat.clearPhoto();
+    } else {
+      chat.addUser(esc(text));
+    }
+    const holder = chat.addBot(`<div class="typing" role="status" aria-label="${esc(t('searching'))}"><span></span><span></span><span></span></div>`);
+    try {
+      let res;
+      if (photo) {
+        const form = new FormData();
+        form.append('photo', photo);
+        form.append('message', text);
+        res = await fetch('/api/chat/photo', {method: 'POST', body: form});
+      } else {
+        res = await fetch(endpoint(), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message: text})});
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `The server answered ${res.status}.`);
+      holder.innerHTML = data.conversation ? renderConversation(data.conversation) : renderAnswer(data.answer, {demo});
+      if (holder.querySelector('.evidence')) requestAnimationFrame(() => holder.closest('.msg').scrollIntoView({block: 'start', behavior: 'smooth'}));
+      const v = holder.querySelector('video');
+      if (v && demo) v.addEventListener('loadedmetadata', () => { v.muted = true; v.play().catch(() => {}); }, {once: true});
+    } catch (err) {
+      holder.innerHTML = `<div class="error">${esc(t('search_failed'))} ${esc(err.message)} ${esc(t('try_again'))}</div>`;
+    } finally {
+      chat.busy = false; chat.refresh();
+      if (!holder.querySelector('.evidence')) scrollDown();
+    }
+  };
+  return chat;
+}
+
+// ---------------- real chat ----------------
+const mainChat = makeChat({thread: $('thread'), log: $('log'), input: $('input'), sendBtn: $('send'), endpoint: () => '/api/chat'});
+const photoInput = $('photo');
+$('attach').addEventListener('click', () => photoInput.click());
+photoInput.addEventListener('change', () => {
+  const f = photoInput.files[0];
+  if (!f) return;
+  if (!f.type.startsWith('image/')) { mainChat.addBot(`<div class="error">${esc(t('not_photo'))}</div>`); return; }
+  if (f.size > 8 * 1024 * 1024) { mainChat.addBot(`<div class="error">${esc(t('photo_big'))}</div>`); return; }
+  mainChat.photo = f;
+  $('photoPreview').src = URL.createObjectURL(f);
+  $('photoName').textContent = t('photo_ready');
+  $('photoChip').classList.add('show');
+  mainChat.refresh();
+  $('input').focus();
+});
+mainChat.clearPhoto = () => {
+  mainChat.photo = null; photoInput.value = '';
+  $('photoChip').classList.remove('show');
+  mainChat.refresh();
+};
+$('photoRemove').addEventListener('click', mainChat.clearPhoto);
+
 async function overview() {
   try { return await (await fetch('/api/overview')).json(); } catch { return null; }
 }
 async function welcome() {
   const ov = await overview();
-  try { samples = (await (await fetch('/api/samples')).json()).samples || []; } catch {}
-  let html = `<h2>Hi, I'm FoundIt.</h2><p>Tell me what you lost and roughly when. I'll search the camera footage and show you the moment I find it.</p>`;
+  let html = `<h2>${esc(t('welcome_t'))}</h2><p>${esc(t('welcome_p'))}</p>`;
   if (ov && ov.recordings > 0) {
-    html += `<p class="muted">I can search ${ov.recordings} recording${ov.recordings === 1 ? '' : 's'}${ov.newest_day ? `, the newest from ${esc(ov.newest_day)}` : ''}.</p>`;
+    html += `<p class="muted">${esc(t('can_search', ov.recordings, ov.newest_day))}</p>`;
     html += chips(ov.suggestions, true);
   } else {
-    html += `<p class="muted">There's no footage to search yet. Load a short real clip to try it, or add your own recording.</p><div class="chips">`;
-    if (samples.length) html += `<button class="chip primary" type="button" data-sample="${esc(samples[0].id)}" data-title="${esc(samples[0].title)}">Load a sample clip</button>`;
-    html += `<button class="chip" type="button" data-goto="footage">Add my own footage</button></div>`;
+    html += `<p class="muted">${esc(t('no_footage'))}</p><div class="chips">
+      <button class="chip primary" type="button" data-goto="home">${esc(t('see_demos'))}</button>
+      <button class="chip" type="button" data-goto="footage">${esc(t('add_footage'))}</button></div>`;
   }
-  addBot(html);
-  loadSamplesPanel();
-  // A link like /?q=Did+anyone+leave+a+bag+today%3F opens the chat and asks it.
-  const preset = new URLSearchParams(location.search).get('q');
-  if (preset) { showTab('chat'); send(preset.slice(0, 1000)); }
+  mainChat.addBot(html);
 }
 
-async function runSampleFromChat(id, title) {
-  if (busy) return;
-  busy = true; sendBtn.disabled = true;
-  const holder = addBot(`<div class="progress-line"><span class="spinner"></span><span>Loading the sample clip “${esc(title)}”…</span></div>`);
-  try {
-    const result = await runJob(fetch(`/api/samples/${encodeURIComponent(id)}`, {method: 'POST'}), line => {
-      holder.innerHTML = `<div class="progress-line"><span class="spinner"></span><span>${esc(line)}</span></div>`;
-      scrollDown();
-    });
-    const ov = await overview();
-    holder.innerHTML = `<p>Done. I analysed the clip and found ${result.items.length} item${result.items.length === 1 ? '' : 's'} that ${result.items.length === 1 ? 'was' : 'were'} put down. Ask me about it:</p>${chips(ov ? ov.suggestions : [], true)}`;
-  } catch (err) {
-    holder.innerHTML = `<div class="error">The sample didn't load: ${esc(err.message)}</div>`;
-  } finally {
-    busy = false; sendBtn.disabled = !input.value.trim(); scrollDown();
+// ---------------- demos ----------------
+let demos = [], currentDemo = null, demoChat = null;
+function badge(d) { return d.simulated ? `<span class="badge">${esc(t('simulated'))}</span>` : `<span class="badge real">${esc(t('real'))}</span>`; }
+function outcomePill(d) { return `<span class="pill ${d.outcome.en === 'Picked up' ? 'picked' : 'left'}">${esc(d.outcome[lang] || d.outcome.en)}</span>`; }
+function renderDemoCards() {
+  const box = $('demoCards');
+  if (!box || !demos.length) return;
+  box.innerHTML = demos.map(d => `<article class="demo">
+      <div class="poster" style="background-image:url('${esc(d.poster)}')">${badge(d)}
+        <div class="play"><span>${ICON_PLAY.replace('width="12" height="12"', 'width="20" height="20"')}</span></div></div>
+      <div class="body"><h3>${esc(d.title[lang] || d.title.en)}</h3><p>${esc(d.story[lang] || d.story.en)}</p>
+        <div class="foot">${outcomePill(d)}
+          <button class="btn tag" type="button" data-demo="${esc(d.id)}" ${d.status === 'ready' ? '' : 'disabled'}>${esc(d.status === 'ready' ? t('run_demo') : t('preparing'))}</button></div></div>
+    </article>`).join('');
+}
+$('demoCards').addEventListener('click', e => {
+  const b = e.target.closest('[data-demo]');
+  if (b && !b.disabled) openDemo(b.dataset.demo);
+});
+async function loadDemos() {
+  try { demos = (await (await fetch('/api/demos')).json()).demos || []; } catch { demos = []; }
+  renderDemoCards();
+  setupHero();
+  if (demos.some(d => d.status !== 'ready')) setTimeout(loadDemos, 8000);
+}
+function setupHero() {
+  const d = demos.find(x => x.id === 'couch' && x.status === 'ready' && x.video);
+  const cam = $('heroCam');
+  if (!d || cam.querySelector('video')) return;
+  const h = d.highlight || {};
+  const start = Math.max(0, (h.seek_s || 0) - 4);
+  const v = document.createElement('video');
+  Object.assign(v, {muted: true, playsInline: true, autoplay: true, loop: false, preload: 'auto'});
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+  v.src = `${d.video}#t=${start}`;
+  v.addEventListener('timeupdate', () => {
+    if (v.currentTime > start + 14) v.currentTime = start;
+    const ring = $('heroRing'), box = h.box;
+    $('heroStamp').textContent = `CAM 01  ${fmtClock(h.time, v.currentTime - (h.seek_s || 0))}`;
+    if (!box || !v.videoWidth) return;
+    const ew = v.clientWidth, eh = v.clientHeight;
+    const scale = Math.max(ew / v.videoWidth, eh / v.videoHeight);   // object-fit: cover
+    const pw = v.videoWidth * scale, ph = v.videoHeight * scale;
+    const ox = (ew - pw) / 2, oy = (eh - ph) / 2;
+    const w = Math.max(box.w * pw + 28, 50), hh = Math.max(box.h * ph + 28, 50);
+    const cx = ox + (box.x + box.w / 2) * pw, cy = oy + (box.y + box.h / 2) * ph;
+    Object.assign(ring.style, {left: `${cx - w / 2}px`, top: `${cy - hh / 2}px`, width: `${w}px`, height: `${hh}px`});
+    ring.classList.toggle('show', v.currentTime >= (h.seek_s || 0));
+  });
+  v.style.objectPosition = '50% 62%';
+  cam.insertBefore(v, cam.firstChild);
+  v.play().catch(() => {});
+  $('heroPoster').style.display = 'none';
+}
+function fmtClock(base, offset) {
+  if (!base) return '';
+  const [hh, mm, ss] = base.split(':').map(Number);
+  let s = hh * 3600 + mm * 60 + (ss || 0) + Math.round(offset);
+  s = (s + 86400) % 86400;
+  const p = n => String(n).padStart(2, '0');
+  return `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+}
+
+function openDemo(id, keepThread) {
+  const d = demos.find(x => x.id === id);
+  if (!d) { loadDemos().then(() => { if (demos.find(x => x.id === id)) openDemo(id); }); return; }
+  const fresh = !currentDemo || currentDemo.id !== id || !keepThread;
+  currentDemo = d;
+  $('demoBadge').className = 'pill ' + (d.simulated ? 'seen' : 'real');
+  $('demoBadge').textContent = d.simulated ? t('simulated') : t('real');
+  $('demoTitle').textContent = d.title[lang] || d.title.en;
+  $('demoStory').textContent = d.story[lang] || d.story.en;
+  $('demoNote').textContent = t('demo_note');
+  if (d.video) {
+    const mon = monitor(d.video, 3, 'CAM 01', null);
+    $('demoVideo').innerHTML = mon.html;
+  } else {
+    $('demoVideo').innerHTML = `<div class="no-video">${esc(t('demo_wait'))}</div>`;
   }
+  if (fresh || !demoChat) {
+    $('demoThread').innerHTML = '';
+    if (!demoChat) demoChat = makeChat({thread: $('demoThread'), log: $('demoLog'), input: $('demoInput'), sendBtn: $('demoSend'),
+      endpoint: () => `/api/demos/${encodeURIComponent(currentDemo.id)}/chat`, demo: true});
+  } else {
+    $('demoThread').innerHTML = '';
+  }
+  demoChat.addBot(`<p>${esc(t('demo_hello'))}</p>${chips(d.questions[lang] || d.questions.en, true)}`);
+  showTab('demo');
 }
 
 // ---------------- jobs ----------------
@@ -654,28 +1122,26 @@ async function runJob(startRequest, onProgress) {
     if (job.status === 'done') return job.result;
     if (job.status === 'failed') throw new Error(job.error || 'Processing failed.');
     const last = (job.log || []).filter(l => !/^analysed/.test(l)).slice(-1)[0];
-    onProgress(job.status === 'queued' ? 'Waiting for the previous video to finish…' : (last ? capital(last) : 'Working…'));
+    onProgress(job.status === 'queued' ? t('waiting_prev') : (last ? capital(last) : t('working')));
   }
 }
 
 // ---------------- footage tab ----------------
 const fileInput = $('file'), drop = $('drop');
-let chosen = null;
+let chosen = null, timeEdited = false;
 function localInput(date) {
   const p = n => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}T${p(date.getHours())}:${p(date.getMinutes())}:${p(date.getSeconds())}`;
 }
-let timeEdited = false;
-$('recorded').addEventListener('input', () => { timeEdited = true; $('timeSummary').textContent = 'set by you'; });
+$('recorded').addEventListener('input', () => { timeEdited = true; $('timeSummary').textContent = t('f_time_you'); });
 function choose(file) {
   if (!file) return;
   if (!file.type.startsWith('video/') && !/\.(mp4|mov|m4v|webm|mkv|avi|mpg|mpeg)$/i.test(file.name)) {
-    $('uploadJob').innerHTML = '<div class="error">That file isn\'t a video. Choose an MP4, MOV or similar.</div>';
+    $('uploadJob').innerHTML = `<div class="error">${esc(t('not_video'))}</div>`;
     return;
   }
-  chosen = file;
-  timeEdited = false;
-  $('timeSummary').textContent = 'read from the video';
+  chosen = file; timeEdited = false;
+  $('timeSummary').textContent = t('f_time_auto');
   $('fileName').textContent = `${file.name} (${(file.size / 1048576).toFixed(0)} MB)`;
   $('uploadJob').innerHTML = '';
   const probe = document.createElement('video');
@@ -689,8 +1155,8 @@ function choose(file) {
 }
 $('pick').addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', () => choose(fileInput.files[0]));
-['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
-['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+['dragenter', 'dragover'].forEach(x => drop.addEventListener(x, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(x => drop.addEventListener(x, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => choose(e.dataTransfer.files[0]));
 
 function setFootageBusy(b) {
@@ -699,18 +1165,14 @@ function setFootageBusy(b) {
 }
 function progress(el, text) { el.innerHTML = `<div class="progress-line"><span class="spinner"></span><span>${esc(text)}</span></div>`; }
 function doneMessage(el, result) {
-  const n = result.items.length;
-  el.innerHTML = `<div class="ok">Done. Found ${n} item${n === 1 ? '' : 's'} put down in this recording.
-    <button class="link" type="button" data-ask-chat="1">Ask about it in the chat</button></div>`;
+  el.innerHTML = `<div class="ok">${esc(t('done_found', result.items.length))}
+    <button class="link" type="button" data-ask-chat="1">${esc(t('ask_chat'))}</button></div>`;
   el.querySelector('[data-ask-chat]').addEventListener('click', async () => {
     showTab('chat');
     const ov = await overview();
-    addBot(`<p>The new recording is ready to search.</p>${chips(ov ? ov.suggestions : [], true)}`);
+    mainChat.addBot(`<p>${esc(t('new_ready'))}</p>${chips(ov ? ov.suggestions : [], true)}`);
   });
 }
-
-// Upload in 8 MB pieces: each piece is a short request, so a slow phone
-// connection never times out, and the page can show real progress.
 async function uploadInPieces(file, onProgress) {
   const startForm = new FormData();
   startForm.append('filename', file.name);
@@ -728,35 +1190,34 @@ async function uploadInPieces(file, onProgress) {
         data = await res.json().catch(() => ({}));
         if (res.status < 500 && res.status !== 409) throw Object.assign(new Error(data.detail || `The server answered ${res.status}.`), {fatal: true});
       } catch (err) {
-        if (err.fatal || attempt >= 5) throw err.fatal ? err : new Error('The connection dropped while uploading. Check your internet and try again.');
+        if (err.fatal || attempt >= 5) throw err.fatal ? err : new Error(t('dropped'));
       }
-      onProgress(`Connection hiccup, retrying… (${Math.round(100 * offset / file.size)}%)`);
+      onProgress(t('retrying', Math.round(100 * offset / file.size)));
       await new Promise(r => setTimeout(r, 2000 * attempt));
     }
-    onProgress(`Uploading… ${Math.min(100, Math.round(100 * (offset + part.size) / file.size))}%`);
+    onProgress(t('uploading', Math.min(100, Math.round(100 * (offset + part.size) / file.size))));
   }
   return id;
 }
-
 $('upload').addEventListener('click', async () => {
   const out = $('uploadJob');
-  if (!chosen) { out.innerHTML = '<div class="error">Choose a video first.</div>'; return; }
+  if (!chosen) { out.innerHTML = `<div class="error">${esc(t('choose_first'))}</div>`; return; }
   setFootageBusy(true);
-  progress(out, 'Uploading… 0%');
+  progress(out, t('uploading', 0));
   try {
-    const id = await uploadInPieces(chosen, t => progress(out, t));
-    progress(out, 'Upload finished. Analysing the video…');
+    const id = await uploadInPieces(chosen, x => progress(out, x));
+    progress(out, t('analysing'));
     const form = new FormData();
     form.append('filename', chosen.name);
     form.append('location_label', $('where').value);
     if (timeEdited && $('recorded').value) form.append('recorded_at', new Date($('recorded').value).toISOString());
     if (chosen.lastModified) form.append('file_modified_ms', String(chosen.lastModified));
-    const result = await runJob(fetch(`/api/uploads/${id}/finish`, {method: 'POST', body: form}), t => progress(out, t));
+    const result = await runJob(fetch(`/api/uploads/${id}/finish`, {method: 'POST', body: form}), x => progress(out, x));
     doneMessage(out, result);
     chosen = null; $('fileName').textContent = ''; fileInput.value = '';
     loadRecordings();
   } catch (err) {
-    out.innerHTML = `<div class="error">The video wasn't processed: ${esc(err.message)}</div>`;
+    out.innerHTML = `<div class="error">${esc(t('not_processed'))} ${esc(err.message)}</div>`;
   } finally { setFootageBusy(false); }
 });
 
@@ -767,64 +1228,63 @@ const SAMPLE_NOTES = {
   left_box: 'A box is put down in the middle of the lobby.',
   classroom_jacket: 'Computer-drawn, 10 minutes. A student hangs a gray jacket on a chair and forgets it at the bell.',
 };
-function loadSamplesPanel() {
+async function loadSamplesPanel() {
+  let samples = [];
+  try { samples = (await (await fetch('/api/samples')).json()).samples || []; } catch {}
   $('samples').innerHTML = samples.map(s => `<button class="sample" type="button" data-id="${esc(s.id)}">
-    <b>${esc(s.title)}</b><span>${esc(SAMPLE_NOTES[s.id] || 'CAVIAR sample clip')}</span></button>`).join('')
-    || '<p class="muted">Samples are unavailable right now.</p>';
+    <b>${esc(s.title)}</b><span>${esc(SAMPLE_NOTES[s.id] || 'CAVIAR sample clip')}</span></button>`).join('');
   document.querySelectorAll('.sample').forEach(b => b.addEventListener('click', async () => {
     const out = $('sampleJob');
     setFootageBusy(true);
-    progress(out, 'Starting…');
+    progress(out, t('working'));
     try {
-      const result = await runJob(fetch(`/api/samples/${encodeURIComponent(b.dataset.id)}`, {method: 'POST'}), t => progress(out, t));
+      const result = await runJob(fetch(`/api/samples/${encodeURIComponent(b.dataset.id)}`, {method: 'POST'}), x => progress(out, x));
       doneMessage(out, result);
       loadRecordings();
     } catch (err) {
-      out.innerHTML = `<div class="error">The sample didn't load: ${esc(err.message)}</div>`;
+      out.innerHTML = `<div class="error">${esc(t('sample_failed'))} ${esc(err.message)}</div>`;
     } finally { setFootageBusy(false); }
   }));
 }
-
 async function loadRecordings() {
   const box = $('recordings');
   try {
     const list = (await (await fetch('/api/footage')).json()).footage;
-    if (!list.length) { box.innerHTML = '<p class="muted">Nothing yet. Add a recording or try a sample above.</p>'; return; }
+    if (!list.length) { box.innerHTML = `<p class="muted">${esc(t('nothing_yet'))}</p>`; return; }
     box.classList.remove('muted');
     box.innerHTML = list.map(f => {
       const demo = f.source_id.startsWith('src_demo');
       const mon = f.media_url ? monitor(f.media_url, 3, f.recorded_local || '') : null;
       const items = f.items.map(it => {
         const evs = it.events.map(e => {
-          const what = e.type === 'picked_up' ? 'picked up' : e.type === 'became_stationary' ? 'put down' : 'nobody near it from here';
+          const what = e.type === 'picked_up' ? t('picked_up') : e.type === 'became_stationary' ? t('put_down') : t('nobody_near');
           return mon ? `<button class="link" type="button" data-seek="${mon.id}" data-t="${Number(e.offset_s)}">${esc(e.local_time)} ${esc(what)}</button>` : `${esc(e.local_time)} ${esc(what)}`;
         }).join(', ');
-        return `<li>${swatch(it.colour)} <b>${esc(it.colour ? capital(it.colour) : 'Unclear')} item</b>
-          <span class="pill ${esc(it.state)}">${esc(STATE[it.state] || it.state)}</span><div class="muted">${evs}</div></li>`;
+        return `<li>${swatch(it.colour)} <b>${esc(itemName({colour: it.colour, item_type: it.item_type}))}</b>
+          <span class="pill ${esc(it.state)}">${esc(STATE(it.state))}</span><div class="muted">${evs}</div></li>`;
       }).join('');
-      const title = demo ? 'Built-in demo records' : shortPlace(f.location_label);
+      const title = demo ? t('built_in') : (shortPlace(f.location_label) || f.recorded_local || '');
       return `<details class="recording"><summary><b>${esc(title)}</b>
           <span class="muted">${esc(f.recorded_local || '')}</span>
-          <span class="muted">${f.items.length} item${f.items.length === 1 ? '' : 's'}</span></summary>
-        <div class="inner">${mon ? mon.html : '<p class="muted">Example records that come with the app. There is no video for them.</p>'}
-          ${items ? `<ul class="found">${items}</ul>` : '<p class="muted">No item was put down and left in this recording.</p>'}
-          ${demo ? '' : `<div class="actions"><button class="link danger" type="button" data-delete="${esc(f.source_id)}">Delete this recording</button></div>`}
+          <span class="muted">${esc(t('items_n', f.items.length))}</span></summary>
+        <div class="inner">${mon ? mon.html : `<p class="muted">${esc(t('no_video_rec'))}</p>`}
+          ${items ? `<ul class="found">${items}</ul>` : `<p class="muted">${esc(t('nothing_left'))}</p>`}
+          ${demo ? '' : `<div class="actions"><button class="link danger" type="button" data-delete="${esc(f.source_id)}">${esc(t('delete_rec'))}</button></div>`}
         </div></details>`;
     }).join('');
-  } catch { box.innerHTML = '<div class="error">The list of recordings didn\'t load. Refresh the page to try again.</div>'; }
+  } catch { box.innerHTML = `<div class="error">${esc(t('rec_list_failed'))}</div>`; }
 }
 $('recordings').addEventListener('click', async e => {
   const seek = e.target.closest('[data-seek]');
   if (seek) { playFrom($(seek.dataset.seek), seek.dataset.t); return; }
   const del = e.target.closest('[data-delete]');
   if (del) {
-    if (!confirm('Delete this recording and everything found in it? This can\'t be undone.')) return;
+    if (!confirm(t('confirm_delete'))) return;
     const res = await fetch(`/api/footage/${encodeURIComponent(del.dataset.delete)}`, {method: 'DELETE'});
     if (!res.ok) { const b = await res.json().catch(() => ({})); alert(b.detail || 'The recording wasn\'t deleted.'); }
     loadRecordings();
   }
 });
-
 async function loadChecks() {
   try {
     const body = await (await fetch('/api/readiness')).json();
@@ -834,12 +1294,16 @@ async function loadChecks() {
       const name = c.name.replace(/^ai:/, '').replace(/_/g, ' ');
       return `<li><span class="state ${cls}">${word}</span><span><b>${esc(capital(name))}</b>: ${esc(c.detail)}</span></li>`;
     }).join('');
-  } catch { $('checks').innerHTML = '<li>Status didn\'t load.</li>'; }
+  } catch { $('checks').innerHTML = `<li>${esc(t('status_failed'))}</li>`; }
 }
 
 // ---------------- start ----------------
-showTab(location.hash.slice(1));
-welcome();
+applyLang();
+loadDemos();
+loadSamplesPanel();
+const preset = new URLSearchParams(location.search).get('q');
+if (preset) { showTab('chat'); setTimeout(() => mainChat.send(preset.slice(0, 1000)), 300); }
+else showTab(location.hash.slice(1) || 'home');
 })();
 </script>
 </body>

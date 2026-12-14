@@ -29,6 +29,22 @@ No keys, GPU or model downloads are needed. Set `LLM_API_KEY` (an OpenAI key) to
 6. **Circles the item.** Each clip opens with the found item circled in red, so you can spot it at once.
 7. **Double-checks with YOLO (optional).** A YOLOE object detector confirms each found thing is an item, so fabric or furniture that moved is left out.
 
+## Ready-made demos
+
+The home page has three one-click demos. Each is a video in `demos/` that the
+server processes once, at its first start, with the same pipeline as an upload,
+into its own small database (`<data dir>/demos/<id>/`). User footage and demo
+footage never mix, so a demo gives the same answer every time.
+
+| Demo | Footage | What FoundIt shows |
+|---|---|---|
+| A jacket left on a couch | Real phone video | Left unattended |
+| Forgotten in class | Simulated classroom | Left unattended |
+| Left, then picked up | Simulated classroom (`make_classroom_clip.py --scenario picked_up`) | Picked up |
+
+Set `FOUNDIT_BUILD_DEMOS=0` to skip building them. The site works in English
+and Arabic (switch at the top right).
+
 ## What makes it different
 
 The chat never mixes up three things:

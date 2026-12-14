@@ -28,6 +28,7 @@ COPY schemas ./schemas
 COPY fixtures ./fixtures
 COPY tools ./tools
 COPY prompts ./prompts
+COPY demos ./demos
 
 # The database lives on a mounted volume in production. Creating the
 # directory here means the app works even before a volume is attached.

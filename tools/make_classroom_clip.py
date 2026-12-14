@@ -17,8 +17,12 @@ Story (times from the start of the clip, default length 10 minutes):
   7:20  a cleaner sweeps along the far (window) side, then leaves
  10:00  end: the jacket has been alone for about 4.5 minutes
 
+Scenario "picked_up": the same story, but at about 7:30 the owner comes
+back, puts the jacket on and leaves with it, so the jacket is no longer
+lost.
+
 Usage:
-  python tools/make_classroom_clip.py out.mp4 [--minutes 10] [--fps 15]
+  python tools/make_classroom_clip.py out.mp4 [--minutes 10] [--fps 15] [--scenario forgotten|picked_up]
 """
 
 from __future__ import annotations
@@ -177,6 +181,7 @@ class Person:
     skin: tuple
     path: list = field(default_factory=list)   # (t, u, v, mode) mode: walk|stand|sit
     jacket_off_at: float | None = None
+    jacket_on_at: float | None = None  # put back on (picked up) at this time
     seed: float = 0.0
 
     def state(self, t: float):
@@ -190,7 +195,14 @@ class Person:
         return u, v, m, False
 
     def wearing_jacket(self, t: float) -> bool:
-        return self.jacket_off_at is not None and t < self.jacket_off_at
+        if self.jacket_off_at is None:
+            return False
+        return t < self.jacket_off_at or (self.jacket_on_at is not None and t >= self.jacket_on_at)
+
+    def jacket_on_chair(self, t: float) -> bool:
+        if self.jacket_off_at is None or t < self.jacket_off_at:
+            return False
+        return self.jacket_on_at is None or t < self.jacket_on_at
 
 
 def draw_standing(img, p: Person, u, v, t, moving):
@@ -244,7 +256,7 @@ def draw_seated(img, p: Person, u, v, t):
 
 # ---------------------------------------------------------------- story
 
-def build_story(minutes: float):
+def build_story(minutes: float, scenario: str = "forgotten"):
     end = minutes * 60
     bell = min(300.0, end * 0.5)
     rng = np.random.default_rng(7)
@@ -293,6 +305,21 @@ def build_story(minutes: float):
             (leave_start + 1.5, a_u, v_chair + 0.02, "walk"),
             (leave_start + 1.5 + (1.12 - v_chair) * 6, a_u, 1.15, "walk"),
         ]
+        if (col, row) == owner_seat and scenario == "picked_up":
+            # Comes back for the jacket, puts it on and leaves with it.
+            back = bell + 150
+            walk = (1.12 - v_chair) * 6
+            p.path += [
+                (p.path[-1][0] + 0.5, a_u, 1.15, "away"),  # out of the room
+                (back, a_u, 1.15, "walk"),
+                (back + walk, a_u, v_chair + 0.02, "walk"),
+                (back + walk + 1.2, u_seat, v_chair + 0.02, "walk"),
+                (back + walk + 1.3, u_seat, v_chair + 0.02, "stand"),
+                (back + walk + 5.0, u_seat, v_chair + 0.02, "stand"),
+                (back + walk + 6.2, a_u, v_chair + 0.02, "walk"),
+                (back + walk + 6.2 + walk, a_u, 1.15, "walk"),
+            ]
+            p.jacket_on_at = back + walk + 3.5
         people.append(p)
 
     teacher = Person(shirt=(90, 50, 30), trousers=(40, 40, 45), hair=(30, 30, 30), skin=(120, 150, 195), seed=1.3)
@@ -324,14 +351,14 @@ def build_story(minutes: float):
 
 # ---------------------------------------------------------------- render
 
-def render(out: str, minutes: float = 10.0, fps: int = 15) -> dict:
+def render(out: str, minutes: float = 10.0, fps: int = 15, scenario: str = "forgotten") -> dict:
     rng = np.random.default_rng(11)
     room = draw_room(rng)
     with_desks = room.copy()
     for row in range(3):
         for col in range(4):
             draw_desk(with_desks, DESK_COLS[col], DESK_ROWS[row])
-    people, owner_seat, owner, bell, end = build_story(minutes)
+    people, owner_seat, owner, bell, end = build_story(minutes, scenario)
     noise_bank = [rng.normal(0, 3.0, (H, W, 3)).astype(np.float32) for _ in range(12)]
     window_mask = np.zeros((H, W), np.float32)
     cv2.fillPoly(window_mask, [np.array([[W, 0], [700, 30], [700, H], [W, H]])], 1.0)
@@ -364,6 +391,8 @@ def render(out: str, minutes: float = 10.0, fps: int = 15) -> dict:
             if st is None:
                 continue
             u, v, mode, moving = st
+            if mode == "away":
+                continue
             if mode == "sit":
                 col = min(range(4), key=lambda c: abs(DESK_COLS[c] - u))
                 row = min(range(3), key=lambda r: abs(DESK_ROWS[r] + CHAIR_DV - v))
@@ -376,7 +405,7 @@ def render(out: str, minutes: float = 10.0, fps: int = 15) -> dict:
                 draw_chair_seat(frame, DESK_COLS[data[0]], DESK_ROWS[data[1]])
             elif kind == "back":
                 draw_chair_back(frame, DESK_COLS[data[0]], DESK_ROWS[data[1]])
-                if data == (jacket_col, jacket_row) and t >= owner.jacket_off_at:
+                if data == (jacket_col, jacket_row) and owner.jacket_on_chair(t):
                     draw_jacket_on_chair(frame, DESK_COLS[jacket_col], DESK_ROWS[jacket_row])
             elif kind == "seated":
                 p, col, row = data
@@ -396,6 +425,7 @@ def render(out: str, minutes: float = 10.0, fps: int = 15) -> dict:
         "owner_leaves_s": next(t for t, *_ in owner.path if t > bell),
         "bell_s": bell,
         "duration_s": end,
+        "picked_up_s": owner.jacket_on_at,
     }
 
 
@@ -404,5 +434,6 @@ if __name__ == "__main__":
     parser.add_argument("out")
     parser.add_argument("--minutes", type=float, default=10.0)
     parser.add_argument("--fps", type=int, default=15)
+    parser.add_argument("--scenario", choices=["forgotten", "picked_up"], default="forgotten")
     args = parser.parse_args()
-    print(render(args.out, args.minutes, args.fps))
+    print(render(args.out, args.minutes, args.fps, args.scenario))

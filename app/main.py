@@ -14,8 +14,10 @@ import os
 import re
 import secrets
 import shutil
+import subprocess
 import threading
 import urllib.error
+from contextlib import contextmanager
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -50,6 +52,7 @@ from .core.pipeline import (
 )
 from .core.store import Store
 from .core.timeutil import iso_utc, parse_timestamp
+from . import demos as demo_registry
 
 ROOT = Path(__file__).resolve().parent.parent
 DEMO_DB = ROOT / "data" / "foundit.db"
@@ -66,16 +69,37 @@ if static_dir.exists():
 templates = Jinja2Templates(directory=str(templates_dir)) if templates_dir.exists() else None
 
 
+_LOCAL = threading.local()
+
+
+def database_path() -> str:
+    """The database this request or job works on: the main one, or a demo's."""
+    return getattr(_LOCAL, "db", None) or os.environ.get("DATABASE_PATH", str(DEMO_DB))
+
+
+@contextmanager
+def using_database(path: Path):
+    """Point get_store(), media_dir() and crops_dir() at another database for
+    the current thread. Used for the ready-made demos, which keep their own
+    small database so user footage and demo footage never mix."""
+    previous = getattr(_LOCAL, "db", None)
+    _LOCAL.db = str(path)
+    try:
+        yield
+    finally:
+        _LOCAL.db = previous
+
+
 def get_store() -> Store:
     """Open the store, seeding demo fixtures when it is empty.
 
     Seeding is keyed on emptiness rather than on the path, so a fresh
     database anywhere — a temp file in tests, a Railway volume, a local
-    run — behaves the same way.
+    run — behaves the same way. A ready-made demo's database is never seeded.
     """
-    path = os.environ.get("DATABASE_PATH", str(DEMO_DB))
-    store = Store(path)
-    ensure_demo_data(store)
+    store = Store(database_path())
+    if getattr(_LOCAL, "db", None) is None:
+        ensure_demo_data(store)
     return store
 
 
@@ -182,8 +206,7 @@ def incoming_dir() -> Path:
 
 def media_dir() -> Path:
     """Playback copies live next to the database, on the persistent volume."""
-    db = Path(os.environ.get("DATABASE_PATH", str(DEMO_DB)))
-    return db.parent / "media"
+    return Path(database_path()).parent / "media"
 
 
 def clear_leftover_uploads() -> int:
@@ -289,42 +312,54 @@ def overview():
         store.close()
 
 
-@app.post("/api/chat")
-def chat(payload: dict):
+def _message(payload: dict) -> str:
     text = (payload or {}).get("message", "").strip()
     if not text:
         raise HTTPException(status_code=400, detail="message is required")
     if len(text) > 1000:
         raise HTTPException(status_code=400, detail="message is too long (1000 characters at most)")
+    return text
+
+
+@app.post("/api/chat")
+def chat(payload: dict):
+    text = _message(payload)
     store = get_store()
     try:
         suggestions = suggested_questions(newest_footage_day(store))
-        reply = small_talk(text, suggestions)
-        if reply is not None:
-            return {"conversation": reply.to_dict()}
-        service = ChatService(store, media_url_for=media_url_for, crop_url_for=crop_url_for, box_for=item_box_for)
-        search = arabic_to_english(text)
-        result = service.ask(search)
-        payload = result.to_dict()
-        if not looks_like_search(search, payload.get("query") or {}):
-            written = LLM.chat_reply(text)
-            return {"conversation": {
-                "kind": "llm" if written else "steer",
-                "text": written or (
-                    "I can help you find something you lost. Tell me what it is, its colour, "
-                    "and roughly when and where you last had it."
-                ),
-                "suggestions": suggestions,
-                "phrased_by": "llm" if written else "template",
-            }}
-        answer = payload["answer"]
-        phrased = LLM.phrase_answer(text, answer)
-        answer["phrased_by"] = "llm" if phrased else "template"
-        if phrased:
-            answer["lead"] = phrased  # body stays the composed, fact-checked record
-        return payload
+        return answer_message(store, text, suggestions)
     finally:
         store.close()
+
+
+def answer_message(store: Store, text: str, suggestions: list[str], *, now_provider=None,
+                   media_for=None, crop_for=None) -> dict:
+    """Small talk, or a footage search with the answer reworded by the AI."""
+    reply = small_talk(text, suggestions)
+    if reply is not None:
+        return {"conversation": reply.to_dict()}
+    service = ChatService(store, media_url_for=media_for or media_url_for, crop_url_for=crop_for or crop_url_for,
+                          box_for=item_box_for, now_provider=now_provider)
+    search = arabic_to_english(text)
+    result = service.ask(search)
+    payload = result.to_dict()
+    if not looks_like_search(search, payload.get("query") or {}):
+        written = LLM.chat_reply(text)
+        return {"conversation": {
+            "kind": "llm" if written else "steer",
+            "text": written or (
+                "I can help you find something you lost. Tell me what it is, its colour, "
+                "and roughly when and where you last had it."
+            ),
+            "suggestions": suggestions,
+            "phrased_by": "llm" if written else "template",
+        }}
+    answer = payload["answer"]
+    phrased = LLM.phrase_answer(text, answer)
+    answer["phrased_by"] = "llm" if phrased else "template"
+    if phrased:
+        answer["lead"] = phrased  # body stays the composed, fact-checked record
+    return payload
 
 
 @app.post("/api/chat/photo")
@@ -464,6 +499,7 @@ def ingest_file(
     log=None,
     detector_config=None,
     delete_original: bool = False,
+    check_objects: bool = True,
 ) -> dict:
     """Process one video file and store everything it produces."""
     log = log or (lambda line: None)
@@ -515,7 +551,7 @@ def ingest_file(
         for result in results:
             for obs in result.observations:
                 obs.pop("_described", None)
-        if CHECKER.enabled:
+        if CHECKER.enabled and check_objects:
             log("checking each item with the object detector")
             checks = check_views(CHECKER, media_path, views, log=progress)
             done = set()
@@ -1044,6 +1080,165 @@ def footage():
         return {"footage": [footage_summary(store, s) for s in sources]}
     finally:
         store.close()
+
+
+# ---------------------------------------------------------------- demos
+
+DEMO_STATUS: dict[str, str] = {}   # id -> "ready" | "building" | "waiting" | "failed: ..."
+DEMO_LOCK = threading.Lock()
+
+
+def demos_data_dir() -> Path:
+    return Path(os.environ.get("DATABASE_PATH", str(DEMO_DB))).parent
+
+
+def _demo_db(demo_id: str) -> Path:
+    return demo_registry.demo_root(demos_data_dir(), demo_id) / "foundit.db"
+
+
+def build_demo(demo: demo_registry.Demo, log=None) -> None:
+    """Process a demo video once, into its own database."""
+    root = demo_registry.demo_root(demos_data_dir(), demo.id)
+    if demo_registry.is_built(root):
+        return
+    if root.exists():
+        shutil.rmtree(root)
+    (root / "media").mkdir(parents=True)
+    work = root / "source.mp4"
+    shutil.copyfile(demo.video, work)
+    with using_database(root / "foundit.db"):
+        summary = ingest_file(
+            work, source_id=f"src_demo_{demo.id}", camera_id=f"cam_demo_{demo.id}",
+            location_label=demo.location, recorded_at=parse_timestamp(demo.recorded_at),
+            kind="replay", clock="source_clock", visibility="public", log=log,
+            # The object detector was trained on photos; it doesn't recognise the
+            # drawn jacket in the simulated clips, so it is only used on real video.
+            check_objects=not demo.simulated, delete_original=True,
+        )
+    work.unlink(missing_ok=True)
+    duration = probe_duration(root / "media" / f"src_demo_{demo.id}.mp4")
+    poster = root / "poster.jpg"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(min(20.0, duration / 3)), "-i",
+                    str(root / "media" / f"src_demo_{demo.id}.mp4"), "-frames:v", "1", "-vf", "scale=640:-2",
+                    str(poster)], check=False)
+    highlight = None
+    items = [it for it in summary.get("items", []) if it.get("events")]
+    if items:
+        first = items[0]
+        box_file = root / "media" / "crops" / f"{first['observation_id']}.json"
+        try:
+            box = {k: float(v) for k, v in json.loads(box_file.read_text()).items() if k in ("x", "y", "w", "h")}
+        except (OSError, ValueError):
+            box = None
+        highlight = {"seek_s": first["events"][0]["offset_s"], "box": box, "time": first["events"][0]["local_time"]}
+    demo_registry.mark_built(root, duration, highlight)
+
+
+def build_all_demos() -> None:
+    for demo in demo_registry.DEMOS:
+        with DEMO_LOCK:
+            DEMO_STATUS[demo.id] = "building"
+        try:
+            build_demo(demo)
+            DEMO_STATUS[demo.id] = "ready"
+        except Exception as exc:  # keep the other demos going
+            DEMO_STATUS[demo.id] = f"failed: {exc}"
+            print(f"demo {demo.id} failed: {exc}")
+
+
+def start_demo_builds() -> None:
+    for demo in demo_registry.DEMOS:
+        root = demo_registry.demo_root(demos_data_dir(), demo.id)
+        DEMO_STATUS[demo.id] = "ready" if demo_registry.is_built(root) else "waiting"
+    if any(state != "ready" for state in DEMO_STATUS.values()) and os.environ.get("FOUNDIT_BUILD_DEMOS", "1") == "1":
+        threading.Thread(target=build_all_demos, name="demo-builds", daemon=True).start()
+
+
+@app.on_event("startup")
+def _build_demos_in_background() -> None:
+    start_demo_builds()
+
+
+@app.get("/api/demos")
+def list_demos():
+    out = []
+    for d in demo_registry.DEMOS:
+        root = demo_registry.demo_root(demos_data_dir(), d.id)
+        info = demo_registry.built_info(root) if demo_registry.is_built(root) else {}
+        out.append(d.public() | {
+            "status": "ready" if info else DEMO_STATUS.get(d.id, "waiting").split(":")[0],
+            "video": f"/demos/{d.id}/media/src_demo_{d.id}.mp4" if info else None,
+            "highlight": info.get("highlight"),
+        })
+    return {"demos": out}
+
+
+def _demo_or_404(demo_id: str) -> demo_registry.Demo:
+    demo = demo_registry.BY_ID.get(demo_id)
+    if demo is None:
+        raise HTTPException(status_code=404, detail="unknown demo")
+    return demo
+
+
+@app.post("/api/demos/{demo_id}/chat")
+def demo_chat(demo_id: str, payload: dict):
+    demo = _demo_or_404(demo_id)
+    text = _message(payload)
+    root = demo_registry.demo_root(demos_data_dir(), demo.id)
+    if not demo_registry.is_built(root):
+        state = DEMO_STATUS.get(demo.id, "waiting")
+        detail = ("This demo is still being prepared. Try again in a minute."
+                  if not state.startswith("failed") else "This demo could not be prepared.")
+        raise HTTPException(status_code=503, detail=detail)
+    now = demo.now(demo_registry.built_duration(root))
+    with using_database(root / "foundit.db"):
+        store = get_store()
+        try:
+            result = answer_message(
+                store, text, list(demo.questions.get("en", [])), now_provider=lambda: now,
+                media_for=lambda sid: f"/demos/{demo.id}/media/{sid}.mp4" if SOURCE_ID.match(sid) else None,
+                crop_for=lambda oid: (f"/demos/{demo.id}/crops/{oid}.jpg"
+                                      if OBS_ID.match(oid) and (crops_dir() / f"{oid}.jpg").exists() else None),
+            )
+        finally:
+            store.close()
+    answer = result.get("answer")
+    if answer and answer.get("scope_statement"):
+        # "today" in a demo is the day the demo video was recorded
+        answer["scope_statement"] = answer["scope_statement"].replace("(today)", "(the day of this demo video)")
+    return result
+
+
+@app.get("/demos/{demo_id}/poster.jpg")
+def demo_poster(demo_id: str):
+    demo = _demo_or_404(demo_id)
+    built = demo_registry.demo_root(demos_data_dir(), demo.id) / "poster.jpg"
+    if built.exists():
+        return FileResponse(built, media_type="image/jpeg")
+    shipped = demo_registry.DEMO_VIDEOS / f"{demo.id}.jpg"
+    if shipped.exists():
+        return FileResponse(shipped, media_type="image/jpeg")
+    raise HTTPException(status_code=404, detail="no poster yet")
+
+
+@app.get("/demos/{demo_id}/media/{name}")
+def demo_media(demo_id: str, name: str):
+    demo = _demo_or_404(demo_id)
+    source_id = name.removesuffix(".mp4")
+    path = demo_registry.demo_root(demos_data_dir(), demo.id) / "media" / name
+    if not name.endswith(".mp4") or not SOURCE_ID.match(source_id) or not path.exists():
+        raise HTTPException(status_code=404, detail="no video")
+    return FileResponse(path, media_type="video/mp4")
+
+
+@app.get("/demos/{demo_id}/crops/{name}")
+def demo_crop(demo_id: str, name: str):
+    demo = _demo_or_404(demo_id)
+    observation_id = name.removesuffix(".jpg")
+    path = demo_registry.demo_root(demos_data_dir(), demo.id) / "media" / "crops" / name
+    if not name.endswith(".jpg") or not OBS_ID.match(observation_id) or not path.exists():
+        raise HTTPException(status_code=404, detail="no picture")
+    return FileResponse(path, media_type="image/jpeg")
 
 
 @app.exception_handler(IngestError)
