@@ -716,6 +716,14 @@ $('lang').addEventListener('click', () => {
   try { localStorage.setItem('foundit-lang', lang); } catch {}
   applyLang();
   if (currentDemo) openDemo(currentDemo.id, true);
+  // Things drawn by script are redrawn in the new language. The chat is
+  // only redrawn while it still shows just the greeting, so nobody loses
+  // a conversation they have started.
+  const thread = $('thread');
+  if (chatStarted && thread && !thread.querySelector('.msg.user')) { thread.innerHTML = ''; welcome(); }
+  const active = document.querySelector('.panel.active');
+  if (active && active.id === 'footage') loadRecordings();
+  if (active && active.id === 'about') loadChecks();
 });
 
 // ---------------- tabs ----------------
@@ -779,6 +787,8 @@ function headline(h) {
   if (lang !== 'ar') return h;
   const m = /^Possible match at (.+)$/.exec(h || '');
   if (m) return `تطابق محتمل الساعة ${m[1]}`;
+  const pm = /^Picked up or moved at (.+)$/.exec(h || '');
+  if (pm) return `أُخذ أو نُقل الساعة ${pm[1]}`;
   const map = { 'No footage available for that period': 'لا توجد تسجيلات لتلك الفترة', 'Which day should I look at?': 'أي يوم أبحث فيه؟',
     'No match in the footage checked': 'لا يوجد تطابق في التسجيلات التي فُحصت' };
   return map[h] || h;
@@ -1003,8 +1013,9 @@ async function welcome() {
   const ov = await overview();
   let html = `<h2>${esc(t('welcome_t'))}</h2><p>${esc(t('welcome_p'))}</p>`;
   if (ov && ov.recordings > 0) {
-    html += `<p class="muted">${esc(t('can_search', ov.recordings, ov.newest_day))}</p>`;
-    html += chips(ov.suggestions, true);
+    const ar = lang === 'ar';
+    html += `<p class="muted">${esc(t('can_search', ov.recordings, ar ? (ov.newest_day_ar || ov.newest_day) : ov.newest_day))}</p>`;
+    html += chips(ar && ov.suggestions_ar ? ov.suggestions_ar : ov.suggestions, true);
   } else {
     html += `<p class="muted">${esc(t('no_footage'))}</p><div class="chips">
       <button class="chip primary" type="button" data-goto="home">${esc(t('see_demos'))}</button>

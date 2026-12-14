@@ -19,7 +19,7 @@ from .core.timeutil import parse_timestamp
 
 ROOT = Path(__file__).resolve().parent.parent
 DEMO_VIDEOS = ROOT / "demos"
-BUILD_VERSION = "1"  # bump to rebuild every demo database on the next start
+BUILD_VERSION = "2"  # bump to rebuild every demo database on the next start
 
 
 @dataclass(frozen=True)

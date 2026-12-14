@@ -212,7 +212,8 @@ def compose_matches(
 
     return Answer(
         answer_mode="matches_found",
-        headline=f"Possible match at {best.local_time}",
+        headline=(f"Picked up or moved at {best.local_time}" if best.state == "moved"
+                  else f"Possible match at {best.local_time}"),
         body=" ".join(lines),
         lead=lead,
         matches=matches,

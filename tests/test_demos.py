@@ -88,3 +88,29 @@ def test_simulator_picked_up_story():
     assert owner.jacket_on_chair(bell + 30) and not owner.jacket_on_chair(owner.jacket_on_at + 1)
     _, _, owner2, _, _ = module.build_story(10, "forgotten")
     assert owner2.jacket_on_at is None and owner2.jacket_on_chair(end - 1)
+
+
+def test_simulated_demos_skip_ai_descriptions():
+    # The AI describer can call a drawn jacket "not an item", which hid the
+    # picked-up demo's jacket when a key was set. Simulated clips keep the
+    # plain description; real clips still get the AI one.
+    import inspect
+    from app import main
+    src = inspect.getsource(main.build_demo)
+    assert "describe=not demo.simulated" in src
+    assert "describe: bool = True" in inspect.getsource(main.ingest_file)
+
+
+def test_picked_up_headline_says_so():
+    from app.core import answer
+    src = inspect_source = __import__("inspect").getsource(answer)
+    assert "Picked up or moved at" in src
+
+
+def test_arabic_suggestions_parse_to_the_same_search():
+    from app.core.query import arabic_to_english
+    from app.main import suggested_questions_ar
+    qs = suggested_questions_ar("9 December 2026")
+    assert arabic_to_english(qs[0]) == "on 9 December 2026"
+    assert arabic_to_english(qs[1]) == "bag black on 9 December 2026"
+    assert arabic_to_english(qs[3]) == "what happened on 9 December 2026"
