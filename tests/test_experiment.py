@@ -90,4 +90,4 @@ def test_rerun_never_asks_twice(app_with, tmp_path, monkeypatch):
 
 def test_shipped_questions_are_the_full_balanced_set():
     path = exp.ROOT / "experiment" / "questions.csv"
-    assert [q["no"] for q in exp.read_questions(path)] == list(range(1, 121))
+    assert [q["no"] for q in exp.read_questions(path)] == list(range(1, 61))

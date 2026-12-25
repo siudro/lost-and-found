@@ -9,9 +9,10 @@ What the model is allowed to do:
 
 What it is not allowed to do, enforced in code rather than only asked for:
 
-* state a time, number or sighting that is not in the search result. Every
-  clock time and number in a reply is checked against the facts it was
-  given; a reply that adds one is thrown away and the composed text is used;
+* state a time, number, colour, kind of item or place that is not in the
+  search result. Every reply is checked against the facts it was given
+  (``reply_check.py``); one that adds something is thrown away and the
+  composed text is used;
 * claim an item was handed in or collected by staff (there are no intake
   records), checked the same way.
 
@@ -45,17 +46,15 @@ from datetime import datetime, timezone
 API_URL = "https://api.openai.com/v1/chat/completions"
 DEFAULT_MODEL = "gpt-4o-mini"
 
-_TIME = re.compile(r"\b\d{1,2}:\d{2}(?::\d{2})?\b")
-_NUMBER = re.compile(r"\b\d+(?:\.\d+)?\b")
-_FORBIDDEN = re.compile(
-    r"\b(handed (it )?in|turned in|returned to (the )?(front desk|reception|owner)|"
-    r"(staff|security|reception|front desk) (has|have|collected|received|is holding|are holding)|"
-    r"is (at|with) the front desk|definitely yours|is yours)\b",
-    re.IGNORECASE,
-)
-
 # The exact prompts live in /prompts as versioned files (see prompts/CHANGELOG.md).
 from .prompts import text as prompt_text  # noqa: E402
+from .reply_check import FORBIDDEN, FORBIDDEN_AR, TIME, plain, problem_with  # noqa: E402
+
+_SIGHTING = re.compile(
+    r"\b(I (found|saw|see|spotted|located)|in the footage|on camera)\b"
+    r"|(?<![\u0621-\u064A])(وجدت|عثرت|رصدت|شاهدت)(?![\u0621-\u064A])",
+    re.IGNORECASE,
+)
 
 
 def SEARCH_SYSTEM() -> str:
@@ -150,7 +149,7 @@ class LLMClient:
         facts = _facts(answer)
         user = f"Visitor: {message[:300]}\n\nFACTS:\n{facts}"
         reply = self._complete(SEARCH_SYSTEM(), user, cache_key=f"a:{message.strip().lower()}:{facts}")
-        problem = _problem_with(reply, facts) if reply is not None else None
+        problem = problem_with(reply, facts) if reply is not None else None
         self._trace.value = {"raw": reply, "blocked_by": problem, "facts": facts}
         if reply is None:
             return None
@@ -170,9 +169,8 @@ class LLMClient:
             return None
         # A chat reply has no facts to rely on: it may not contain any time,
         # number or claim of a sighting at all.
-        if _TIME.search(reply) or _FORBIDDEN.search(reply) or re.search(
-            r"\b(I (found|saw|see|spotted|located)|in the footage|on camera)\b", reply, re.IGNORECASE
-        ):
+        said = plain(reply)
+        if TIME.search(said) or FORBIDDEN.search(said) or FORBIDDEN_AR.search(said) or _SIGHTING.search(said):
             self._trace.value["blocked_by"] = "a time or a sighting in a reply that had no search result"
             with self._lock:
                 self.usage.rejected += 1
@@ -269,13 +267,20 @@ def _https_post(url: str, headers: dict, body: bytes, timeout: float) -> dict:
         return json.loads(response.read().decode())
 
 
+def _kind(match: dict) -> str:
+    """The describer answers "other" for things outside its list, which tells a
+    visitor nothing: say unknown."""
+    kind = match.get("item_type")
+    return kind if kind and kind != "other" else "unknown"
+
+
 def _facts(answer: dict) -> str:
     """The search result as compact text: everything the model may say."""
     lines = [f"Result: {answer.get('headline', '')}", f"Summary: {answer.get('lead') or answer.get('body', '')}"]
     for index, m in enumerate((answer.get("matches") or [])[:4], start=1):
         lines.append(
             f"Match {index}: time {m.get('local_time')}; colour {m.get('colour') or 'unclear'}; "
-            f"type {m.get('item_type') or 'unknown'}; status {m.get('difference_note') or m.get('state')}; "
+            f"type {_kind(m)}; status {m.get('difference_note') or m.get('state')}; "
             f"place {m.get('location_label') or 'not recorded'}"
         )
     extra = len(answer.get("matches") or []) - 4
@@ -290,24 +295,5 @@ def _facts(answer: dict) -> str:
     return "\n".join(lines)
 
 
-def _problem_with(reply: str, facts: str) -> str | None:
-    """Why a reply must be thrown away, or None if it passes.
-
-    Every clock time and number in the reply must appear in the facts, and it
-    may not claim a handover or that the item is the visitor's."""
-    claim = _FORBIDDEN.search(reply)
-    if claim:
-        return f"forbidden claim: {claim.group(0)}"
-    times_in_facts = set(_TIME.findall(facts))
-    for found in _TIME.findall(reply):
-        if found not in times_in_facts and found.zfill(5) not in times_in_facts:
-            return f"time not in the search result: {found}"
-    numbers_in_facts = set(_NUMBER.findall(_TIME.sub(" ", facts)))
-    for found in _NUMBER.findall(_TIME.sub(" ", reply)):
-        if found not in numbers_in_facts:
-            return f"number not in the search result: {found}"
-    return None
-
-
 def _supported_by(reply: str, facts: str) -> bool:
-    return _problem_with(reply, facts) is None
+    return problem_with(reply, facts) is None

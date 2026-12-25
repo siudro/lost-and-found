@@ -166,7 +166,8 @@ def compose_matches(
         "moved": "was later picked up or moved",
         "stationary": "was put down with people close by",
     }.get(best.state, "appears in the footage")
-    item = best.item_type or "item"
+    known_type = best.item_type not in (None, "other")
+    item = best.item_type if known_type else "item"
     colour = f"{best.colour} " if best.colour else ""
     where = f" {best.location_label}" if best.location_label else ""
     article = "an" if (colour or item)[0].lower() in "aeiou" else "a"
@@ -177,7 +178,7 @@ def compose_matches(
         f"{colour}{item}{where} at {best.local_time} that {state_word}."
     )
 
-    if best.item_type is None:
+    if not known_type:
         lines.append(
             "The system can tell an item's colour and where it was, but not what "
             "kind of item it is, so watch the clip to check whether it is yours."

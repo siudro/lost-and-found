@@ -2,7 +2,7 @@
 
     python tools/run_experiment.py --clips experiment/clips --questions experiment/questions.csv
 
-* Clips are named by scene: 1.mov, 2.mov ... 20.mov (mp4 and m4v work too).
+* Clips are named by scene: 1.mp4, 2.mp4 ... 10.mp4 (mov and m4v work too).
 * The questions file is the kit's Questions tab, downloaded as CSV.
 * Each clip gets its own database, so a question about one clip can never be
   answered from another.
@@ -170,9 +170,11 @@ def main_cli() -> None:
     parser.add_argument("--max-calls", type=int, default=300, help="most AI calls in this run")
     args = parser.parse_args()
     if not args.clips.is_dir():
-        raise SystemExit(f"Make the folder {args.clips} and put your clips in it, named 1.mov, 2.mov and so on.")
+        raise SystemExit(f"Make the folder {args.clips} and put your clips in it, named 1.mp4, 2.mp4 and so on.")
     if not args.questions.exists():
         raise SystemExit(f"{args.questions} is missing. Download the Questions tab as CSV and save it there.")
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        raise SystemExit("FFmpeg is missing. Run: brew install ffmpeg   then run this again.")
     os.environ["FOUNDIT_BUILD_DEMOS"] = "0"
     import app.main as main
     if not main.LLM.enabled:
