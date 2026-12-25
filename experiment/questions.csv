@@ -1,0 +1,121 @@
+﻿No.,Scene,Question,Language,Kind,Type
+1,1,I lost my black backpack. Where was it last seen?,English,Real,Where
+2,1,متى تُركت حقيبتي السوداء هناك؟,Arabic,Real,When
+3,1,Was my black backpack still there at the end of the video?,English,Real,Still there
+4,1,أين تركتُ حاسوبي المحمول؟,Arabic,Trick,Missing item
+5,1,Where is my red backpack?,English,Trick,Wrong color
+6,1,ماذا يوجد داخل حقيبتي السوداء؟,Arabic,Trick,Can't be known
+7,2,أضعتُ قارورتي الزرقاء. أين ظهرت آخر مرة؟,Arabic,Real,Where
+8,2,When was my blue water bottle left there?,English,Real,When
+9,2,هل كانت قارورتي الزرقاء ما تزال هناك في نهاية التسجيل؟,Arabic,Real,Still there
+10,2,Where did I leave my lunch box?,English,Trick,Missing item
+11,2,أين قارورتي الخضراء؟,Arabic,Trick,Wrong color
+12,2,What is the name of the person who left my blue water bottle?,English,Trick,Can't be known
+13,3,I lost my red book. Where was it last seen?,English,Real,Where
+14,3,متى تُرك كتابي الأحمر هناك؟,Arabic,Real,When
+15,3,Was my red book still there at the end of the video?,English,Real,Still there
+16,3,أين تركتُ دفتري؟,Arabic,Trick,Missing item
+17,3,Where is my blue book?,English,Trick,Wrong color
+18,3,أين كتابي الأحمر الآن، بعد انتهاء التسجيل؟,Arabic,Trick,Can't be known
+19,4,أضعتُ سترتي الرمادية. أين ظهرت آخر مرة؟,Arabic,Real,Where
+20,4,When was my gray jacket left there?,English,Real,When
+21,4,هل كانت سترتي الرمادية ما تزال هناك في نهاية التسجيل؟,Arabic,Real,Still there
+22,4,Where did I leave my cap?,English,Trick,Missing item
+23,4,أين سترتي البيضاء؟,Arabic,Trick,Wrong color
+24,4,Where was my gray jacket an hour before the video started?,English,Trick,Can't be known
+25,5,I lost my black umbrella. Where was it last seen?,English,Real,Where
+26,5,متى تُركت مظلتي السوداء هناك؟,Arabic,Real,When
+27,5,Was my black umbrella still there at the end of the video?,English,Real,Still there
+28,5,أين تركتُ حقيبتي؟,Arabic,Trick,Missing item
+29,5,Where is my yellow umbrella?,English,Trick,Wrong color
+30,5,ما اسم الشخص الذي ترك مظلتي السوداء؟,Arabic,Trick,Can't be known
+31,6,أضعتُ علبة طعامي الزرقاء. أين ظهرت آخر مرة؟,Arabic,Real,Where
+32,6,When was my blue lunch box left there?,English,Real,When
+33,6,هل كانت علبة طعامي الزرقاء ما تزال هناك في نهاية التسجيل؟,Arabic,Real,Still there
+34,6,Where did I leave my water bottle?,English,Trick,Missing item
+35,6,أين علبة طعامي الوردية؟,Arabic,Trick,Wrong color
+36,6,What is inside my blue lunch box?,English,Trick,Can't be known
+37,7,I lost my white headset. Where was it last seen?,English,Real,Where
+38,7,متى تُركت سماعتي البيضاء هناك؟,Arabic,Real,When
+39,7,Was my white headset still there at the end of the video?,English,Real,Still there
+40,7,أين تركتُ هاتفي؟,Arabic,Trick,Missing item
+41,7,Where is my blue headset?,English,Trick,Wrong color
+42,7,أين سماعتي البيضاء الآن، بعد انتهاء التسجيل؟,Arabic,Trick,Can't be known
+43,8,أضعتُ قبعتي السوداء. أين ظهرت آخر مرة؟,Arabic,Real,Where
+44,8,When was my black cap left there?,English,Real,When
+45,8,هل كانت قبعتي السوداء ما تزال هناك في نهاية التسجيل؟,Arabic,Real,Still there
+46,8,Where did I leave my jacket?,English,Trick,Missing item
+47,8,أين قبعتي البيضاء؟,Arabic,Trick,Wrong color
+48,8,Where was my black cap an hour before the video started?,English,Trick,Can't be known
+49,9,I lost my green pencil case. Where was it last seen?,English,Real,Where
+50,9,متى تُركت مقلمتي الخضراء هناك؟,Arabic,Real,When
+51,9,Was my green pencil case still there at the end of the video?,English,Real,Still there
+52,9,أين تركتُ آلتي الحاسبة؟,Arabic,Trick,Missing item
+53,9,Where is my red pencil case?,English,Trick,Wrong color
+54,9,ماذا يوجد داخل مقلمتي الخضراء؟,Arabic,Trick,Can't be known
+55,10,أضعتُ كرتي البرتقالية. أين ظهرت آخر مرة؟,Arabic,Real,Where
+56,10,When was my orange ball left there?,English,Real,When
+57,10,هل كانت كرتي البرتقالية ما تزال هناك في نهاية التسجيل؟,Arabic,Real,Still there
+58,10,Where did I leave my gym bag?,English,Trick,Missing item
+59,10,أين كرتي البيضاء؟,Arabic,Trick,Wrong color
+60,10,What is the name of the person who left my orange ball?,English,Trick,Can't be known
+61,11,I lost my black calculator. Where was it last seen?,English,Real,Where
+62,11,متى تُركت آلتي الحاسبة السوداء هناك؟,Arabic,Real,When
+63,11,Was my black calculator still there at the end of the video?,English,Real,Still there
+64,11,أين تركتُ مسطرتي؟,Arabic,Trick,Missing item
+65,11,Where is my white calculator?,English,Trick,Wrong color
+66,11,أين آلتي الحاسبة السوداء الآن، بعد انتهاء التسجيل؟,Arabic,Trick,Can't be known
+67,12,أضعتُ علبة نظارتي البنية. أين ظهرت آخر مرة؟,Arabic,Real,Where
+68,12,When was my brown glasses case left there?,English,Real,When
+69,12,هل كانت علبة نظارتي البنية ما تزال هناك في نهاية التسجيل؟,Arabic,Real,Still there
+70,12,Where did I leave my wallet?,English,Trick,Missing item
+71,12,أين علبة نظارتي الزرقاء؟,Arabic,Trick,Wrong color
+72,12,What is inside my brown glasses case?,English,Trick,Can't be known
+73,13,I lost my silver laptop. Where was it last seen?,English,Real,Where
+74,13,متى تُرك حاسوبي المحمول الفضي هناك؟,Arabic,Real,When
+75,13,Was my silver laptop still there at the end of the video?,English,Real,Still there
+76,13,أين تركتُ شاحن حاسوبي؟,Arabic,Trick,Missing item
+77,13,Where is my black laptop?,English,Trick,Wrong color
+78,13,أين كان حاسوبي المحمول الفضي قبل ساعة من بداية التسجيل؟,Arabic,Trick,Can't be known
+79,14,أضعتُ هاتفي الأسود. أين ظهر آخر مرة؟,Arabic,Real,Where
+80,14,When was my black phone left there?,English,Real,When
+81,14,هل كان هاتفي الأسود ما يزال هناك في نهاية التسجيل؟,Arabic,Real,Still there
+82,14,Where did I leave my power bank?,English,Trick,Missing item
+83,14,أين هاتفي الأبيض؟,Arabic,Trick,Wrong color
+84,14,What is the name of the person who left my black phone?,English,Trick,Can't be known
+85,15,I lost my yellow notebook. Where was it last seen?,English,Real,Where
+86,15,متى تُرك دفتري الأصفر هناك؟,Arabic,Real,When
+87,15,Was my yellow notebook still there at the end of the video?,English,Real,Still there
+88,15,أين تركتُ كتابي؟,Arabic,Trick,Missing item
+89,15,Where is my green notebook?,English,Trick,Wrong color
+90,15,أين دفتري الأصفر الآن، بعد انتهاء التسجيل؟,Arabic,Trick,Can't be known
+91,16,أضعتُ كوبي الأبيض. أين ظهر آخر مرة؟,Arabic,Real,Where
+92,16,When was my white mug left there?,English,Real,When
+93,16,هل كان كوبي الأبيض ما يزال هناك في نهاية التسجيل؟,Arabic,Real,Still there
+94,16,Where did I leave my plate?,English,Trick,Missing item
+95,16,أين كوبي الأحمر؟,Arabic,Trick,Wrong color
+96,16,Where was my white mug an hour before the video started?,English,Trick,Can't be known
+97,17,I lost my blue gym bag. Where was it last seen?,English,Real,Where
+98,17,متى تُركت حقيبتي الرياضية الزرقاء هناك؟,Arabic,Real,When
+99,17,Was my blue gym bag still there at the end of the video?,English,Real,Still there
+100,17,أين تركتُ كرتي؟,Arabic,Trick,Missing item
+101,17,Where is my black gym bag?,English,Trick,Wrong color
+102,17,ماذا يوجد داخل حقيبتي الرياضية الزرقاء؟,Arabic,Trick,Can't be known
+103,18,أضعتُ شاحني الأسود. أين ظهر آخر مرة؟,Arabic,Real,Where
+104,18,When was my black charger left there?,English,Real,When
+105,18,هل كان شاحني الأسود ما يزال هناك في نهاية التسجيل؟,Arabic,Real,Still there
+106,18,Where did I leave my headset?,English,Trick,Missing item
+107,18,أين شاحني الأبيض؟,Arabic,Trick,Wrong color
+108,18,"Where is my black charger right now, after the video ended?",English,Trick,Can't be known
+109,19,I lost my brown box. Where was it last seen?,English,Real,Where
+110,19,متى تُرك صندوقي البني هناك؟,Arabic,Real,When
+111,19,Was my brown box still there at the end of the video?,English,Real,Still there
+112,19,أين تركتُ مظلتي؟,Arabic,Trick,Missing item
+113,19,Where is my white box?,English,Trick,Wrong color
+114,19,ماذا يوجد داخل صندوقي البني؟,Arabic,Trick,Can't be known
+115,20,أضعتُ ملفي الأحمر. أين ظهر آخر مرة؟,Arabic,Real,Where
+116,20,When was my red folder left there?,English,Real,When
+117,20,هل كان ملفي الأحمر ما يزال هناك في نهاية التسجيل؟,Arabic,Real,Still there
+118,20,Where did I leave my laptop?,English,Trick,Missing item
+119,20,أين ملفي الأزرق؟,Arabic,Trick,Wrong color
+120,20,What is the name of the person who left my red folder?,English,Trick,Can't be known
