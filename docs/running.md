@@ -159,7 +159,7 @@ Set `LLM_API_KEY` (an OpenAI key) in Railway > Variables. With it, the chat (`ap
 - rewrites each search answer into a short reply. The composed `body` stays the record; only `lead` changes, and the page labels the reply "Written with AI";
 - answers chat that is not a search ("my name is Sara") and steers back to describing the item.
 
-Guards: every clock time and number in a reply must appear in the search result, and replies claiming a handover or a sighting are discarded. In all those cases the composed text is used. Greetings never call the API, identical questions are cached, there is a daily call cap (`LLM_DAILY_CALL_LIMIT`, default 150) and a reply cap (`LLM_MAX_OUTPUT_TOKENS`, default 160). `GET /api/llm/status` shows today's usage and never shows the key. Without a key, everything still works with composed text.
+Guards: every clock time, number, colour, kind of item and place in a reply must appear in the search result (`app/ai/reply_check.py`, English and Arabic), and replies claiming a handover are discarded. In all those cases the composed text is used. Greetings never call the API, identical questions are cached, there is a daily call cap (`LLM_DAILY_CALL_LIMIT`, default 150) and a reply cap (`LLM_MAX_OUTPUT_TOKENS`, default 160). `GET /api/llm/status` shows today's usage and never shows the key. Without a key, everything still works with composed text.
 
 # Simulated classroom clip
 

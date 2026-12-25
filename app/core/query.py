@@ -39,6 +39,26 @@ ITEM_SYNONYMS: dict[str, str] = {
     "rucksack ": "backpack",
     "water bottle": "bottle",
     "flask": "bottle",
+    "handbag": "backpack",
+    "suitcase": "backpack",
+    "briefcase": "backpack",
+    "luggage": "backpack",
+    "smartphone": "phone",
+    "computer": "laptop",
+    "headset": "headphones",
+    "earphones": "headphones",
+    "earbuds": "headphones",
+    "airpods": "headphones",
+    "cap": "hat",
+    "sunglasses": "glasses",
+    "glasses case": "glasses",
+    "purse": "wallet",
+    "key": "keys",
+    "lunchbox": "lunch box",
+    "mug": "cup",
+    "laptop charger": "charger",
+    "power bank": "charger",
+    "sneakers": "shoes",
 }
 
 CANONICAL_ITEMS = {
@@ -48,6 +68,11 @@ CANONICAL_ITEMS = {
     "umbrella",
     "book",
     "phone",
+    # Things people lose that the describer has no name for. It stores them as
+    # "other", so a search for one looks there and never offers a bag instead.
+    "laptop", "headphones", "wallet", "keys", "hat", "glasses", "charger",
+    "calculator", "pencil case", "lunch box", "notebook", "cup", "ball",
+    "box", "folder", "shoes",
 }
 
 # What each canonical query term should match among the item types the
@@ -56,12 +81,13 @@ ITEM_FAMILIES: dict[str, tuple[str, ...]] = {
     "jacket": ("jacket", "coat", "hoodie", "sweater"),
     "backpack": ("backpack", "bag"),
 }
+STORED_ITEM_TYPES = {"jacket", "coat", "hoodie", "sweater", "backpack", "bag", "bottle", "umbrella", "book", "phone"}
 
 
 def expand_item_family(terms) -> list[str]:
     out: list[str] = []
     for term in terms:
-        for member in ITEM_FAMILIES.get(term, (term,)):
+        for member in ITEM_FAMILIES.get(term, (term,) if term in STORED_ITEM_TYPES else ("other",)):
             if member not in out:
                 out.append(member)
     return out
@@ -152,14 +178,14 @@ def _normalise(text: str) -> str:
 
 def expand_items(text: str) -> list[str]:
     """Find every item term, expanding synonyms to canonical form."""
+    names = {**{c: c for c in CANONICAL_ITEMS}, **{k.strip(): v for k, v in ITEM_SYNONYMS.items()}}
     found: list[str] = []
-    for phrase, canonical in sorted(ITEM_SYNONYMS.items(), key=lambda kv: -len(kv[0])):
-        if re.search(rf"\b{re.escape(phrase)}\b", text):
+    for phrase, canonical in sorted(names.items(), key=lambda kv: (-len(kv[0]), kv[0])):
+        pattern = rf"\b{re.escape(phrase)}(?:s|es)?\b"
+        if re.search(pattern, text):
+            text = re.sub(pattern, " ", text)  # "lunch box" is not also a box
             if canonical not in found:
                 found.append(canonical)
-    for canonical in CANONICAL_ITEMS:
-        if re.search(rf"\b{re.escape(canonical)}\b", text) and canonical not in found:
-            found.insert(0, canonical)
     return found
 
 
@@ -301,6 +327,12 @@ def looks_like_scene_question(text: str) -> bool:
 # yesterday") was not understood, because the parser reads English words.
 # Common Arabic words for items, colours, times and places are mapped to the
 # English words the parser knows; the reply is still written in Arabic.
+def _word(stems: str) -> str:
+    """A whole Arabic word, with its joined "and/the" and "my/your" endings, so
+    a short name is never matched inside a longer word."""
+    return rf"(?<![\u0621-\u064A])(?:و)?(?:ال)?(?:{stems})(?:ي|ك|ه|ها)?(?![\u0621-\u064A])"
+
+
 ARABIC_WORDS = [
     (r"حقيبة ظهر|حقيبه ظهر|شنطة ظهر|شنطه ظهر", "backpack"),
     (r"شنطتي|شنطة|شنطه|شنط|حقيبتي|حقيبة|حقيبه", "bag"),
@@ -314,6 +346,29 @@ ARABIC_WORDS = [
     (r"البيضاء|بيضاء|الأبيض|الابيض|أبيض|ابيض", "white"),
     (r"الخضراء|خضراء|الأخضر|الاخضر|أخضر|اخضر", "green"),
     (r"البني|بني|بنية", "brown"),
+    (r"الصفراء|صفراء|الأصفر|الاصفر|أصفر|اصفر", "yellow"),
+    (r"البنفسجية|بنفسجية|البنفسجي|بنفسجي|موف", "purple"),
+    (r"البرتقالية|برتقالية|البرتقالي|برتقالي", "orange"),
+    (r"الوردية|وردية|الوردي|وردي|زهرية|زهري", "pink"),
+    (_word("قارورة|قارورت|قنينة|قنينت|مطارة|مطارت"), "bottle"),
+    (_word("لابتوب|حاسوب|كمبيوتر"), "laptop"),
+    (_word("كتاب"), "book"),
+    (_word("دفتر"), "notebook"),
+    (_word("هاتف|جوال|موبايل"), "phone"),
+    (_word("محفظة|محفظت"), "wallet"),
+    (_word("مفتاح|مفاتيح"), "keys"),
+    (_word("قبعة|قبعت|كاب"), "hat"),
+    (_word("نظارة|نظارت|نظارات"), "glasses"),
+    (_word("سماعة|سماعت|سماعات"), "headphones"),
+    (_word("شاحن"), "charger"),
+    (_word("مقلمة|مقلمت"), "pencil case"),
+    (r"(?:آلة|الة|آلتي|التي) (?:ال)?حاسبة", "calculator"),
+    (r"علبة طعام|علبة طعامي|علبة الطعام", "lunch box"),
+    (_word("كرة|كرت"), "ball"),
+    (_word("كوب|فنجان"), "cup"),
+    (_word("صندوق"), "box"),
+    (_word("حذاء|جزمة"), "shoes"),
+    (_word("سترة|سترت"), "jacket"),
     (r"البارحة|أمس|امس", "yesterday"),
     (r"اليوم", "today"),
     (r"الصباح|الصبح|صباحا", "this morning"),
@@ -329,7 +384,9 @@ ARABIC_WORDS = [
     (r"أخذ|اخذ|أخذت|التقط", "picked up"),
     (r"أي شيء|اي شيء|أي شي|اي شي|شيئا|شيء", "anything"),
     (r"نسيت", "I forgot"),
-    (r"ضيعت|فقدت|ضاع|ضاعت", "I lost"),
+    (r"أضعت|اضعت|ضيعت|فقدت|ضاعت|ضاع", "I lost"),
+    (_word("أين|اين|وين"), "where"),
+    (_word("متى"), "when"),
 ]
 
 

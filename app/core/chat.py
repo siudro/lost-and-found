@@ -303,7 +303,7 @@ class ChatService:
                 "possibly_unattended": "possibly left unattended",
                 "moved": "picked up or moved",
             }.get(row.state_at_event, "seen but not confirmed unattended")
-            if attrs.get("item_type") is None:
+            if attrs.get("item_type") in (None, "other"):
                 note += ", item type unknown"
             seek = evidence.get("seek_to_offset_s") if evidence else None
             media = self._media_for(row.source_id) if available else None
