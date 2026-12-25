@@ -9,3 +9,6 @@ data/
 media/
 models/
 !.env.example
+# Experiment footage and replies stay on this computer.
+experiment/clips/
+experiment/results/

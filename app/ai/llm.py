@@ -97,6 +97,17 @@ class LLMClient:
     usage: LLMUsage = field(default_factory=LLMUsage)
     _cache: "OrderedDict[str, str]" = field(default_factory=OrderedDict)
     _lock: threading.Lock = field(default_factory=threading.Lock)
+    _trace: threading.local = field(default_factory=threading.local)
+
+    def clear_trace(self) -> None:
+        self._trace.value = None
+
+    def last_trace(self) -> dict | None:
+        """What the model wrote for this thread's last chat message, before the
+        check: ``{"raw": str | None, "blocked_by": str | None}``. None when the
+        model was not asked. Kept in memory only and never sent to visitors;
+        tools/run_experiment.py reads it to compare replies before and after."""
+        return getattr(self._trace, "value", None)
 
     @classmethod
     def from_env(cls) -> "LLMClient":
@@ -139,9 +150,11 @@ class LLMClient:
         facts = _facts(answer)
         user = f"Visitor: {message[:300]}\n\nFACTS:\n{facts}"
         reply = self._complete(SEARCH_SYSTEM(), user, cache_key=f"a:{message.strip().lower()}:{facts}")
+        problem = _problem_with(reply, facts) if reply is not None else None
+        self._trace.value = {"raw": reply, "blocked_by": problem, "facts": facts}
         if reply is None:
             return None
-        if not _supported_by(reply, facts):
+        if problem:
             with self._lock:
                 self.usage.rejected += 1
             return None
@@ -152,6 +165,7 @@ class LLMClient:
         if not self.enabled:
             return None
         reply = self._complete(CHAT_SYSTEM(), message[:300], cache_key=f"c:{message.strip().lower()}")
+        self._trace.value = {"raw": reply, "blocked_by": None}
         if reply is None:
             return None
         # A chat reply has no facts to rely on: it may not contain any time,
@@ -159,6 +173,7 @@ class LLMClient:
         if _TIME.search(reply) or _FORBIDDEN.search(reply) or re.search(
             r"\b(I (found|saw|see|spotted|located)|in the footage|on camera)\b", reply, re.IGNORECASE
         ):
+            self._trace.value["blocked_by"] = "a time or a sighting in a reply that had no search result"
             with self._lock:
                 self.usage.rejected += 1
             return None
@@ -275,16 +290,24 @@ def _facts(answer: dict) -> str:
     return "\n".join(lines)
 
 
-def _supported_by(reply: str, facts: str) -> bool:
-    """Every clock time and number in the reply must appear in the facts."""
-    if _FORBIDDEN.search(reply):
-        return False
+def _problem_with(reply: str, facts: str) -> str | None:
+    """Why a reply must be thrown away, or None if it passes.
+
+    Every clock time and number in the reply must appear in the facts, and it
+    may not claim a handover or that the item is the visitor's."""
+    claim = _FORBIDDEN.search(reply)
+    if claim:
+        return f"forbidden claim: {claim.group(0)}"
     times_in_facts = set(_TIME.findall(facts))
     for found in _TIME.findall(reply):
         if found not in times_in_facts and found.zfill(5) not in times_in_facts:
-            return False
+            return f"time not in the search result: {found}"
     numbers_in_facts = set(_NUMBER.findall(_TIME.sub(" ", facts)))
     for found in _NUMBER.findall(_TIME.sub(" ", reply)):
         if found not in numbers_in_facts:
-            return False
-    return True
+            return f"number not in the search result: {found}"
+    return None
+
+
+def _supported_by(reply: str, facts: str) -> bool:
+    return _problem_with(reply, facts) is None
