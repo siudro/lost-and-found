@@ -67,7 +67,7 @@ def get_labels(folder: Path, url: str) -> Path:
 def moments(repo: Path) -> list[dict]:
     """One entry per abandoned package: clip name, frames and track numbers."""
     out = []
-    for path in sorted(repo.rglob("*.activities.yml")):
+    for path in sorted(p for p in repo.rglob("*.activities.yml") if "contrib" not in p.parts):
         name = NAME.search(path.name)
         if not name:
             continue
