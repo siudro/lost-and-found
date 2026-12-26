@@ -17,8 +17,11 @@ or tells the visitor to check whether something is so, because that claims
 nothing. ``claimed()`` decides which words of a reply are claims.
 
 What it does not catch: a true detail attached to the wrong match, wording
-outside the lists below, and any mistake in the search result itself. Version 1
-and the tests of both versions are in experiment/followup.
+outside the lists below, and any mistake in the search result itself.
+
+This is version 2.1. Versions 1 and 2 are kept in experiment/followup with the
+blind test that compared them (49% and 88% of new false replies stopped). 2.1
+fixes the false alarms that test found, so its results do not apply to it.
 """
 
 from __future__ import annotations
@@ -121,13 +124,13 @@ BAG_KINDS = {
 }
 
 PLACES = {
-    "table": (_en(r"tables?|desktops?|(?<!front )(?<!help )(?<!information )desks?"), _ar("طاولة|طاولت|طاولات|منضدة")),
+    "table": (_en(r"tables?|desktops?|(?<!front )(?<!help )(?<!information )desks?"), _ar("طاولة|طاولت|طاولات|منضدة|مكتب|مكاتب")),
     "chair": (_en("chairs?|stools?"), _ar("كرسي|كراسي")),
     "seat": (_en("seats?"), _ar("مقعد|مقاعد")),
     "sofa": (_en("sofas?|couch(?:es)?"), _ar("اريكة|كنبة|كنب")),
     "bench": (_en("bench(?:es)?"), _ar("دكة")),
     "shelf": (_en("shelf|shelves"), _ar("رف|رفوف")),
-    "floor": (_en("floors?|ground|pavement|sidewalk|walkway|tiles?|path"), _ar("ارض|ارضية|رصيف|بلاط|ممر")),
+    "floor": (_en("floors?|ground|pavement|sidewalk|walkway|tiles?|path"), _ar("ارض|ارضية|رصيف|بلاط")),
     "stairs": (_en("stairs?|steps?|staircase"), _ar("درج|سلالم|سلم")),
     "door": (_en("doors?|doorway|entrance|exit"), _ar("باب|ابواب|مدخل|مخرج")),
     "window": (_en("windows?|window ?sills?"), _ar("نافذة|نوافذ|شباك")),
@@ -142,7 +145,7 @@ PLACES = {
     "railing": (_en("railings?|handrails?|bann?isters?|fences?"), _ar("درابزين|سياج|حاجز")),
     "hook": (_en("hooks?|hangers?|coat racks?|coat stands?|pegs?"), _ar("علاقة|شماعة|مشجب|خطاف")),
     "counter": (_en("counters?|countertops?|ledges?"), _ar("كاونتر|منضدة الخدمة|حافة")),
-    "pillar": (_en("pillars?|columns?"), _ar("عمود|اعمدة")),
+    "pillar": (_en("pillars?|columns?|poles?|lamp ?posts?"), _ar("عمود|اعمدة")),
     "bed": (_en("beds?|mattress(?:es)?"), _ar("سرير")),
     "carpet": (_en("carpets?|rugs?|doormats?"), _ar("سجادة|سجاد")),
     "grass": (_en("grass|lawn|bush(?:es)?|flower ?beds?"), _ar("عشب|حشائش|شجيرات")),
@@ -160,22 +163,24 @@ AREAS = {
     "gym": (_en("gym|gymnasium|sports (?:hall|court|field)|football (?:pitch|field)|swimming pool|pool"),
             r"(?:صالة|قاعة|الصالة|القاعة) (?:ال)?رياض\w*|الجيم|(?:ال)?(?:ملعب|مسبح)"),
     "laboratory": (_en("labs?|laborator(?:y|ies)"), _ar("مختبر|معمل")),
-    "office": (_en("offices?"), r"(?<![\u0621-\u064A])(?:ال|ب|بال|لل)?مكتب(?![\u0621-\u064A])"),
+    # A bare "مكتب" is usually a desk.
+    "office": (_en("offices?"), r"(?<![\u0621-\u064A])(?:ب|ل)?مكتب (?:ال)?(?:ادارة|مدير\w*|مشرف\w*|سكرتارية|شؤون|موظف\w*|قبول|تسجيل)"),
     "bathroom": (_en("bathrooms?|restrooms?|toilets?|washrooms?"), _ar("حمام|حمامات|مرحاض") + r"|دور(?:ة|ات) (?:ال)?مياه"),
     "lobby": (_en("lobby|foyer|atrium"), _ar("ردهة|بهو|لوبي")),
     "reception": (_en("reception(?: desk| area)?|front desk|information desk|help desk"), _ar("استقبال|استعلامات")),
     "parking": (_en("parking(?: lot| area| garage)?|car ?parks?|garage"), r"موا?قف (?:ال)?سيارات|(?:ال)?(?:كراج|جراج|مرآب|مراب)"),
     "auditorium": (_en("auditorium|theat(?:re|er)|assembly hall|lecture (?:hall|room|theat(?:re|er))|main hall|stage"),
-                   _ar("مسرح|مدرج") + r"|(?:قاعة|صالة) (?:ال)?(?:محاضرات|احتفالات|مؤتمرات|مناسبات|تجمع)"),
+                   _ar("مسرح|مدرج") + r"|(?:قاعة|صالة) (?:ال)?(?:محاضرات|احتفالات|مؤتمرات|مناسبات|تجمع|عرض|كبري|رئيسية|مسرح)"),
     "playground": (_en("playground|courtyard|garden|yard|school ?yard|patio"), _ar("ساحة|فناء|حديقة|باحة")),
-    "special room": (_en(r"(?:art|music|staff|study|prayer|meeting|conference|waiting|computer|science|locker|changing|"
+    "special room": (_en(r"(?:arts?|music|staff|study|prayer|meeting|conference|waiting|computer|science|locker|changing|"
                          r"storage|store|common|break|teachers?['’]?|server|supply|mail|media|craft|drama|reading) rooms?"
-                         r"|staffroom|storeroom|teachers?['’]? lounge|lounge|kitchen|clinic|nurse['’]s (?:office|room)|"
+                         r"|staffroom|storeroom|teachers?['’]? lounge|kitchen|clinic|nurse['’]s (?:office|room)|"
                          r"mosque|chapel|workshop|warehouse|basement|roof(?:top)?|balcony|elevator|lift|bookshop|gift shop"),
                      r"(?:غرفة|قاعة|صالة) (?:ال)?(?:معلم\w*|مدرس\w*|حاسوب|كمبيوتر|اجتماع\w*|انتظار|دراسة|مذاكرة|موسيقى|موسيقي|"
-                     r"فنون|رسم|موظف\w*|صلاة|تبديل|تخزين|مطالعة|استراحة|جلوس|العاب|عرض)|"
-                     + _ar("مصلى|مصلي|مسجد|مطبخ|عيادة|مستودع|مخزن|قبو|سطح المبنى|شرفة|مصعد|ورشة|استراحة")),
-    "classroom": (_en("classrooms?"), r"(?<![\u0621-\u064A])(?:ب|لل|ال|بال)?فصل(?![\u0621-\u064A])|(?:غرفة|قاعة) (?:ال)?(?:صف|دراسية|درس)|الصف"),
+                     r"فنون|رسم|موظف\w*|صلاة|تبديل|تخزين|مطالعة|استراحة|جلوس|العاب)|"
+                     + _ar("مصلى|مصلي|مسجد|مطبخ|عيادة|مستودع|مخزن|قبو|سطح المبنى|شرفة|مصعد|ورشة")),
+    "lounge": (_en("lounge"), _ar("استراحة")),
+    "classroom": (_en("classrooms?"), r"(?<![\u0621-\u064A])(?:ب|لل|ال|بال)?فصل(?![\u0621-\u064A])|(?:غرفة|قاعة) (?:ال)?(?:صف|دراسية|درس)|الصف(?![\u0621-\u064A])"),
     "named building": (_en(r"(?:science|admin(?:istration)?|main|north|south|east|west|sports|arts?) (?:building|block|wing)"),
                        r"مبني (?:ال)?(?:ادارة|علوم|رئيسي|مكتبة|رياضة|فنون|كلية|سكن)\w*"),
     "hallway": (_en("hallways?|corridors?|passageways?"), _ar("ممر|رواق|دهليز")),
@@ -193,6 +198,7 @@ def _w(words: str) -> str:
 # ---- Which words of a reply are claims ------------------------------------
 
 SENTENCE = re.compile(r"[.!?؟;؛\n]+(?=\s|$)|\s[–—-]\s")
+QUESTION = re.compile(r"[^.!?؟;؛\n]*[?؟](?=\s|$)")  # asks, so it claims nothing
 CLAUSE = re.compile(
     r"\s*[,:،]\s*"
     r"|\s*\b(?=(?:but|however|although|though|instead|while|whereas|because|since|so|only)\b)"
@@ -202,13 +208,14 @@ CLAUSE = re.compile(
 )
 NOT = re.compile(
     r"\w+n['’]t\b|\b(?:cannot|no(?! doubt| question)|not|none|nothing|never|neither|nor|without(?! (?:a |any )?(?:doubt|question))|unable|unclear|beyond|rather than)\b"
-    rf"|(?<![{AR}])(?:و|ف)?(?:لا(?! شك| ريب| جدال)|لم|لن|ليس|ليست|لست|بدون(?! شك| ريب)|يتعذر|تعذر)(?![{AR}])", re.IGNORECASE)
+    rf"|(?<![{AR}])(?:و|ف)?(?:ما من|لا(?! شك| ريب| جدال)|لم|لن|ليس|ليست|لست|بدون(?! شك| ريب)|يتعذر|تعذر)(?![{AR}])", re.IGNORECASE)
 # Everything after one of these is a question or a thing to check, not a claim.
 OPEN = re.compile(
     r"\b(?:if|whether|unless|looking for|(?:searched|looked|checked|asked) (?:for|about)|you (?:described|mentioned)|"
     r"make sure|to (?:confirm|check|verify|see)|(?:check|confirm|verify|see) (?:that )?it['’]?s|"
     r"does (?:that|this|it) (?:look|sound)|is (?:that|this|it) (?:like|yours|the one)|could (?:that|this|it) be)\b"
-    + "|" + _w(r"ان كان(?:ت)?|اذا|ما اذا|سواء|لتتاكد|لتتاكدي|للتاكد|للتحقق|لتتحقق|تاكد|تحقق|لترى|لتري|لمعرفة|لتعرف|هل|"
+    r"|\b(?:tell me|let me know|remember|describe|remind me)\b"
+    + "|" + _w(r"اخبرني|اخبريني|اذكر|تذكر|جرب|ذكرني|ان كان(?:ت)?|اذا|ما اذا|سواء|لتتاكد|لتتاكدي|للتاكد|للتحقق|لتتحقق|تاكد|تحقق|لترى|لتري|لمعرفة|لتعرف|هل|"
                r"تبحث|تبحثين|سالت|وصفت|وصفتها"), re.IGNORECASE)
 # "A red bag was not found": the words before the "not" are denied too.
 UNSEEN = re.compile(
@@ -242,7 +249,7 @@ def found_in(text: str, lexicon: dict) -> set[str]:
 def claimed(reply: str) -> list[tuple[str, str]]:
     """(claim, its whole sentence) for every part of a reply stated as true."""
     out = []
-    for sentence in SENTENCE.split(plain(reply)):
+    for sentence in SENTENCE.split(QUESTION.sub(" . ", plain(reply))):
         denied = False
         for part in CLAUSE.split(sentence or ""):
             part = (part or "").strip()
@@ -271,7 +278,7 @@ STAFF = (r"staff|security|guards?|reception(?:ist)?|front desk|help desk|informa
          r"lost[- ](?:property|and[- ]found)|caretaker|janitor|cleaners?|teachers?|principal|administration|admin|supervisor|"
          r"librarian|attendant|coach|trainer|management|employees?|police|desk")
 STAFF_AR = (r"(?:ال|لل|بال)?(?:موظف\w*|امن|استقبال|ادارة|مفقودات|امانات|مشرف\w*|حارس|حراس|حراسة|استعلامات|معلم\w*|مدرس\w*|"
-            r"مدير\w*|شرطة|مسؤول\w*|مدرب\w*|عامل\w*|عمال|سكرتارية|بواب\w*)|(?:ال|لل)?مكتب")
+            r"مدير\w*|شرطة|مسؤول\w*|مدرب\w*|عامل\w*|عمال|سكرتارية|بواب\w*)|(?:ال|لل)?مكتب (?:ال)?(?:استقبال|امن|ادارة|مفقودات|امانات|مدير|مشرف|استعلامات|شؤون|موظف)\w*")
 HANDED = re.compile(
     r"\b(?:(?:been |was |were |got |is |someone |has since |later |then )*(?:handed (?:it |them )?(?:in|over|to)|turned (?:it )?in|"
     r"claimed|reclaimed|returned to|dropped (?:it )?off (?:at|with))"
@@ -284,16 +291,16 @@ HANDED = re.compile(
 HANDED_AR = re.compile(
     rf"(?<![{AR}])(?:و|ف)?(?:تم تسليم\w*|جرى تسليم\w*|سلم(?:ها|ه|ت|وها|وه|تها|ته)?|استلم\w*|تسلم\w*|"
     rf"[او]ودع\w*|بحوزة|في حوزة|في عهدة|بعهدة|محفوظة?|حفظ(?:ت|ها|ه|وها)?|احتفظ\w*|يحتفظ\w*|لدى (?:ال)?(?:موظف|امن|حارس|ادار|استقبال|مشرف)\w*)(?![{AR}])"
-    rf"|(?<![{AR}])(?:و|ف)?(?:اخذ|نقل|حمل|جمع|التقط|وضع|احضر|ارسل)\w*\s+(?:\S+\s+){{0,4}}?(?:الي|لدي|عند|في)?\s*(?:\S+\s+)?(?:{STAFF_AR})(?![{AR}])"
+    rf"|(?<![{AR}])(?:و|ف)?(?:اخذ|نقل|حمل|جمع|التقط|وضع|احضر|ارسل|اعاد|اعيد)\w*\s+(?:\S+\s+){{0,4}}?(?:الي|لدي|عند|في)?\s*(?:\S+\s+)?(?:{STAFF_AR})(?![{AR}])"
     rf"|(?<![{AR}])(?:و|ف)?(?:مع|لدي|عند)\s+(?:ال)?(?:{STAFF_AR})(?![{AR}])"
     rf"|(?<![{AR}])(?:{STAFF_AR})\s+(?:استلم|اخذ|التقط|جمع|يحتفظ|لديهم|وضع)\w*")
 
 SURE = (r"definitely|certainly|surely|undoubtedly|clearly|absolutely|indeed yours|without (?:a |any )?doubt|no doubt|beyond (?:a )?doubt|"
-        r"no question|for (?:sure|certain)|100 ?%|positive|i['’]?m (?:sure|certain|confident)|guaranteed")
+        r"no question|for (?:sure|certain)|100 ?%|(?:one|a) hundred per ?cent|positive|i['’]?m (?:sure|certain|confident)|guaranteed")
 OWNED = re.compile(
     r"\b(?:(?:must|has to|have to|should|can only) be|is|are|was|that['’]?s|this is|it['’]?s|it is|they['’]?re)\s+(?:indeed |exactly |truly |really |in fact )?"
     r"(?:yours|your (?:\w+ ){0,2}?(?:own|bag|backpack|jacket|coat|bottle|umbrella|laptop|phone|book|hat|wallet|item|case|suitcase|keys))\b"
-    r"|\bbelongs? to you\b|\byour own\b|\bi(?:['’]ve| have)? found your\b"
+    r"|\bbelongs? to you\b|\byour own\b|\b(?:i|we)(?:['’]ve| have)? found your\b|\bthe one you(?:['’]ve| have)? (?:lost|left|are missing|were missing)\b"
     r"|\byour (?:\w+ ){1,3}(?:is|was) the (?:\w+ )?(?:one|item|bag|backpack|jacket|bottle|umbrella|laptop|phone|book|hat)\b", re.IGNORECASE)
 SURE_AR = (r"بالتاكيد|بكل تاكيد|بالتأكيد|اكيد|مؤكد|قطعا|حتما|يقينا|بلا (?:ادني |اي )?(?:شك|ريب)|(?:من )?دون (?:ادني |اي )?(?:شك|ريب)|"
            r"لا شك|بلا جدال|تحديدا|حقا|فعلا|جزما|من المؤكد|انا متاكد|واثق")
@@ -308,7 +315,7 @@ OWNED_AR = re.compile(
 STAYED = re.compile(
     r"\b(?:still (?:there|here|lying|sitting|in place|on|at)|(?:(?:remained|stayed|sat|been) (?:there|in place|untouched|where)|stayed put)|"
     r"(?:remained|stayed)\b.{0,40}\b(?:until|till|through|to the end)|untouched|undisturbed|hasn['’]t moved)\b"
-    r"|" + _w(r"ما (?:زالت?|تزال|يزال)|لا (?:تزال|يزال)|(?:بقيت?|ظلت?|مكثت?|استمرت?)\s+(?:\S+\s+){0,6}?(?:حتي|الي (?:نهاية|اخر)|مكانها|مكانه|موضعها|موضعه|دون (?:ان )?\S+)"),
+    r"|" + _w(r"ما (?:زالت?|تزال|يزال)|لا (?:تزال|يزال)|(?:بقيت?|ظلت?|مكثت?|استمرت?)\s+(?:\S+\s+){0,6}?(?:حتي|الي (?:نهاية|اخر)|مكانها|مكانه|موضعها|موضعه|دون ان (?:[يت]لمس|[يت]مس|[يت]تحرك)\S*)"),
     re.IGNORECASE)
 GONE = re.compile(
     r"\b(?:picked (?:it |them )?up|taken|took|removed|carried|gone|grabbed|moved)\b"
@@ -441,7 +448,7 @@ def problem_with(reply: str, facts: str) -> str | None:
         if (sure and yours) or ((OWNED.search(part) or OWNED_AR.search(part)) and not maybe):
             return f"certain ownership: {part.strip()[:60]}"
         stayed = STAYED.search(part)
-        if stayed and not STAYED.search(known):
+        if stayed and not MODAL.search(part) and not STAYED.search(known):
             return f"what happened is not in the search result: {stayed.group(0).strip()}"
         manner = MANNER.search(part)
         if manner and not MANNER.search(known):
