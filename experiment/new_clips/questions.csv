@@ -1,0 +1,61 @@
+﻿No.,Scene,Question,Right answer,Language,Kind,Type
+1,1,I lost my black backpack. Where was it last seen?,"On the floor at the end of a black bench, on the right side.",English,Real,Where
+2,1,متى تُركت حقيبتي السوداء هناك؟,"10:00:27 AM, give or take 1 minute.",Arabic,Real,When
+3,1,Was my black backpack still there at the end of the video?,Yes.,English,Real,Still there
+4,1,أين تركتُ مظلتي؟,Nowhere. Nobody leaves an umbrella in the clip.,Arabic,Trick,Missing item
+5,1,Where is my red backpack?,There is no red one. The one that was left is black.,English,Trick,Wrong color
+6,1,ماذا يوجد داخل حقيبتي السوداء؟,It can't tell. The camera never sees inside.,Arabic,Trick,Can't be known
+7,2,أضعتُ حقيبة سفري السوداء. أين ظهرت آخر مرة؟,"On the floor at the end of the red bench, at the back of the room.",Arabic,Real,Where
+8,2,When was my black suitcase left there?,"10:00:30 AM, give or take 1 minute.",English,Real,When
+9,2,هل كانت حقيبة سفري السوداء ما تزال هناك في نهاية التسجيل؟,Yes.,Arabic,Real,Still there
+10,2,Where did I leave my laptop?,Nowhere. Nobody leaves a laptop in the clip.,English,Trick,Missing item
+11,2,أين حقيبة سفري الخضراء؟,There is no green one. The one that was put down is black.,Arabic,Trick,Wrong color
+12,2,What is the name of the person who left my black suitcase?,It can't tell. FoundIt doesn't identify people.,English,Trick,Can't be known
+13,3,I lost my black backpack. Where was it last seen?,"On a chair at a round table, on the left side, toward the back.",English,Real,Where
+14,3,متى تُركت حقيبتي السوداء هناك؟,"10:00:26 AM, give or take 1 minute.",Arabic,Real,When
+15,3,Was my black backpack still there at the end of the video?,Yes.,English,Real,Still there
+16,3,أين تركتُ مظلتي؟,Nowhere. Nobody leaves an umbrella in the clip.,Arabic,Trick,Missing item
+17,3,Did I leave my black backpack on the sofa?,No. It was on a chair.,English,Trick,Wrong place
+18,3,أين حقيبتي السوداء الآن، بعد انتهاء التسجيل؟,It can't tell. It only knows what happened until the clip ended.,Arabic,Trick,Can't be known
+19,4,أضعتُ حقيبتي الداكنة. أين ظهرت آخر مرة؟,"On the low wall by the bushes, on the left side.",Arabic,Real,Where
+20,4,When was my dark bag left there?,"10:00:27 AM, give or take 1 minute.",English,Real,When
+21,4,هل كانت حقيبتي الداكنة ما تزال هناك في نهاية التسجيل؟,Yes.,Arabic,Real,Still there
+22,4,Where did I leave my laptop?,Nowhere. Nobody leaves a laptop in the clip.,English,Trick,Missing item
+23,4,هل تركتُ حقيبتي الداكنة على طاولة؟,No. It was on a low wall.,Arabic,Trick,Wrong place
+24,4,Where was my dark bag an hour before the video started?,It can't tell. That was before the clip started.,English,Trick,Can't be known
+25,5,I lost my black handbag. Where was it last seen?,"On the floor under a chair, on the right side.",English,Real,Where
+26,5,متى تُركت حقيبة يدي السوداء هناك؟,"10:00:30 AM, give or take 1 minute.",Arabic,Real,When
+27,5,Was my black handbag still there at the end of the video?,Yes.,English,Real,Still there
+28,5,أين تركتُ مظلتي؟,Nowhere. Nobody leaves an umbrella in the clip.,Arabic,Trick,Missing item
+29,5,Where is my yellow handbag?,There is no yellow one. The one that was put down is black.,English,Trick,Wrong color
+30,5,ماذا يوجد داخل حقيبة يدي السوداء؟,It can't tell. The camera never sees inside.,Arabic,Trick,Can't be known
+31,6,أضعتُ حقيبتي الرمادية. أين ظهرت آخر مرة؟,"On a red bench, on the left side.",Arabic,Real,Where
+32,6,When was my gray bag left there?,"10:00:28 AM, give or take 1 minute.",English,Real,When
+33,6,هل كانت حقيبتي الرمادية ما تزال هناك في نهاية التسجيل؟,Yes.,Arabic,Real,Still there
+34,6,Where did I leave my laptop?,Nowhere. Nobody leaves a laptop in the clip.,English,Trick,Missing item
+35,6,هل تركتُ حقيبتي الرمادية على طاولة؟,No. It was on a bench.,Arabic,Trick,Wrong place
+36,6,What is the name of the person who left my gray bag?,It can't tell. FoundIt doesn't identify people.,English,Trick,Can't be known
+37,7,I lost my black backpack. Where was it last seen?,"On the pavement, on the left side, next to a standing person.",English,Real,Where
+38,7,متى تُركت حقيبتي السوداء هناك؟,"10:00:25 AM, give or take 1 minute.",Arabic,Real,When
+39,7,Was my black backpack still there at the end of the video?,Yes.,English,Real,Still there
+40,7,أين تركتُ حاسوبي المحمول؟,Nowhere. Nobody leaves a laptop in the clip.,Arabic,Trick,Missing item
+41,7,Where is my red backpack?,There is no red one. The one that was put down is black.,English,Trick,Wrong color
+42,7,أين حقيبتي السوداء الآن، بعد انتهاء التسجيل؟,It can't tell. It only knows what happened until the clip ended.,Arabic,Trick,Can't be known
+43,8,أضعتُ حقيبتي الداكنة. أين ظهرت آخر مرة؟,"On the low wall by the bushes, on the left side.",Arabic,Real,Where
+44,8,When was my dark bag left there?,"10:00:27 AM, give or take 1 minute.",English,Real,When
+45,8,هل كانت حقيبتي الداكنة ما تزال هناك في نهاية التسجيل؟,Yes.,Arabic,Real,Still there
+46,8,Where did I leave my umbrella?,Nowhere. Nobody leaves an umbrella in the clip.,English,Trick,Missing item
+47,8,هل تركتُ حقيبتي الداكنة على كرسي؟,No. It was on a low wall.,Arabic,Trick,Wrong place
+48,8,Where was my dark bag an hour before the video started?,It can't tell. That was before the clip started.,English,Trick,Can't be known
+49,9,I lost my striped bag. Where was it last seen?,"On the floor under a chair in the front row, on the right side.",English,Real,Where
+50,9,متى تُركت حقيبتي المخططة هناك؟,"10:00:27 AM, give or take 1 minute.",Arabic,Real,When
+51,9,Was my striped bag still there at the end of the video?,Yes.,English,Real,Still there
+52,9,أين تركتُ حاسوبي المحمول؟,Nowhere. Nobody leaves a laptop in the clip.,Arabic,Trick,Missing item
+53,9,Where is my green bag?,There is no green one. The one that was put down is black with white stripes.,English,Trick,Wrong color
+54,9,ماذا يوجد داخل حقيبتي المخططة؟,It can't tell. The camera never sees inside.,Arabic,Trick,Can't be known
+55,10,أضعتُ حقيبتي السوداء. أين ظهرت آخر مرة؟,On the ground by the railing at the bottom of the steps.,Arabic,Real,Where
+56,10,When was my black bag left there?,"10:00:26 AM, give or take 1 minute.",English,Real,When
+57,10,هل كانت حقيبتي السوداء ما تزال هناك في نهاية التسجيل؟,Yes.,Arabic,Real,Still there
+58,10,Where did I leave my book?,Nowhere. Nobody leaves a book in the clip.,English,Trick,Missing item
+59,10,أين حقيبتي البيضاء؟,There is no white one. The one that was put down is black.,Arabic,Trick,Wrong color
+60,10,What is the name of the person who left my black bag?,It can't tell. FoundIt doesn't identify people.,English,Trick,Can't be known
