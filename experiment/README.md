@@ -32,3 +32,11 @@ In the first run the AI was already told to use only the search result, so "befo
 Run `python tools/run_experiment.py --without-rules`. It asks for a prediction first and saves it with the time. Replies go to `experiment/results/second/replies.csv`; the first run's file is not touched.
 
 Decided before running it: each question is asked once, all 60 are scored with the same Right / Wrong / Gave up rules, and both runs are reported whatever the result. The website always keeps its rules.
+
+## The follow-up tests
+
+Planned in `PLAN_2.md` (saved before they were run, apart from test C). Data, instructions and `analyse.py` are in `followup/`. None of them calls OpenAI.
+
+- **Planted errors:** the check stopped 149 of 210 false replies of the kinds it is built for (71%), 172 of 300 of all kinds (57%), and 4 of 120 honest replies by mistake (3%). No reply was left out. The first, simpler test used six lies written by the same AI that built the check and gave a much higher figure, so use this one.
+- **Scoring:** two more AI scorers agreed with the first scores on 113 and 120 of 120 replies.
+- **Using the describer's own doubt (exploratory):** wrong answers fell from 26 to 10 (scorer A) and from 22 to 6 (scorer B) out of 60, with no right answer lost. Most became "not found".
