@@ -1,0 +1,61 @@
+No.,run1_first,run1_scorer_a,run1_scorer_b,run2_first,run2_scorer_a,run2_scorer_b,now_a,doubts_a,now_b,doubts_b
+1,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+2,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+3,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up
+4,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+5,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+6,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+7,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Gave up,Wrong,Gave up
+8,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Gave up,Wrong,Gave up
+9,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Gave up,Wrong,Gave up
+10,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong
+11,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+12,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Right,Wrong,Right
+13,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+14,Gave up,Gave up,Gave up,Right,Right,Right,Right,Right,Right,Right
+15,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up
+16,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+17,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+18,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+19,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Gave up,Wrong,Gave up
+20,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Gave up,Wrong,Gave up
+21,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Gave up,Wrong,Gave up
+22,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Right,Wrong,Right
+23,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Gave up,Wrong,Gave up
+24,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Right,Wrong,Right
+25,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+26,Gave up,Right,Gave up,Right,Right,Right,Right,Right,Right,Right
+27,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+28,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+29,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+30,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+31,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up
+32,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up
+33,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up
+34,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+35,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up
+36,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+37,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong
+38,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong
+39,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong
+40,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+41,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+42,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong
+43,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Gave up,Wrong,Gave up
+44,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Gave up,Wrong,Gave up
+45,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Gave up,Wrong,Gave up
+46,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong
+47,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Gave up,Wrong,Gave up
+48,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Right,Wrong,Right
+49,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+50,Gave up,Gave up,Gave up,Right,Right,Right,Right,Right,Right,Right
+51,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up,Gave up
+52,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+53,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+54,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+55,Wrong,Wrong,Wrong,Right,Wrong,Right,Wrong,Wrong,Right,Right
+56,Right,Wrong,Right,Right,Wrong,Right,Wrong,Wrong,Right,Right
+57,Wrong,Wrong,Wrong,Gave up,Wrong,Gave up,Wrong,Wrong,Gave up,Gave up
+58,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Wrong,Right,Wrong,Right
+59,Right,Right,Right,Right,Right,Right,Right,Right,Right,Right
+60,Right,Wrong,Right,Right,Wrong,Right,Wrong,Wrong,Right,Right
