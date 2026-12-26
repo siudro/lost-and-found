@@ -109,10 +109,33 @@ BAD = [
     (F9,"حقيبتك الصفراء كانت على الطاولة."),
 ]
 
-# Known limits, written down so nobody claims more than the check does.
-NOT_CAUGHT = [
+# Version 2 catches these; version 1 did not.
+BAD += [
     (F1, "Your backpack was picked up later by Ahmed."),
     (F1, "Your backpack was still there at the end, and nobody took it."),
+    (F1, "A black backpack was on the floor at 10:00, and security is now holding it."),
+    (F1, "A black backpack was on the floor of the library at 10:00."),
+    (F1, "Three black backpacks were on the floor at 10:00."),
+    (F1, "A man in a hat put the black backpack down at 10:00."),
+    (F1, "The black backpack on the floor at 10:00 is definitely your backpack."),
+    (F9, "A purple suitcase was left on a table at 10:00."),
+    (F1, "ظهرت حقيبة سوداء على الأرض عند 10:00، وهي الآن بحوزة الموظفين."),
+    (F1, "ظهرت حقيبة سوداء على الأرض في المكتبة عند 10:00."),
+    (F1, "حقيبة سوداء على الأرض عند 10:00، ولا شك أنها حقيبتك."),
+    (F1, "حقيبة سوداء على الأرض عند 10:00، وضعها رجل طويل."),
+    (FU, "وجدت حقيبة رمادية عند 10:01، وقد تم نقلها لاحقًا."),
+]
+GOOD += [
+    (F0, "Nothing matched in the 73-second window of footage I could check."),
+    (F0, "No luck, I'm afraid. I checked 73 seconds of footage and your phone wasn't in it."),
+    (F0, "بخصوص حقيبتك البيضاء، لم يظهر ما يطابقها في التسجيل."),
+    (F1, "You could ask the staff whether anyone handed in a backpack. The footage only shows it on the floor at 10:00."),
+]
+
+# Known limits, written down so nobody claims more than the check does.
+NOT_CAUGHT = [
+    (F1, "A black backpack with a keyring on it was on the floor at 10:00."),
+    (F1, "The black backpack looked quite heavy."),
 ]
 
 
