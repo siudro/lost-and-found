@@ -49,3 +49,7 @@ Planned in `PLAN_3.md`. Version 2 (commit 4e4dcb4, kept in `followup/reply_check
 - Version 1 wrongly stopped 9 of 120 honest replies (8%). Version 2 stopped 13 (11%): 1 of 60 in English and 12 of 60 in Arabic.
 
 The website uses version 2.1, which fixes those false alarms. It was changed after the test, so the numbers above do not describe it.
+
+## The test on new clips
+
+Planned in `PLAN_4.md` and `PLAN_5.md`. Clips, questions, replies and scores are in `new_clips/`. On ten clips that FoundIt had never seen, leaving out the things its own describer doubted cut wrong answers from 37 to 6 of 60, with no right answer lost.

@@ -38,6 +38,18 @@ Clip 1 and nine others were reached at meva_18, so meva_19 to meva_25 were not u
 
 ## Running it
 
-`python tools/run_new_clips.py` processes each clip once and asks each of the 60 questions twice. Answers go to `experiment/results/new_clips/replies.csv`, which is not committed to Git until it is scored.
+`python tools/run_new_clips.py` processes each clip once and asks each of the 60 questions twice. Answers go to `experiment/results/new_clips/replies.csv`, and a copy is in this folder with the scores.
 
 Decided before running it: when leaving out the doubted things does not change a question's search result, FoundIt gives the same reply again instead of asking the AI a second time. So any difference between the two versions comes from the search result, not from chance in the AI's wording.
+
+## Result
+
+Run on 26 December 2026 from 13:09 to 13:15 Riyadh time (code eaf1181). Recount it with `python experiment/new_clips/analyse.py`.
+
+| Out of 60 | As it is now | Doubted things left out |
+|---|---|---|
+| Right | 11 | 26 |
+| Wrong | 37 | 6 |
+| Gave up | 12 | 28 |
+
+No right answer was lost, and no clip got worse. Leaving out the doubted things makes FoundIt safer, not better at finding things: a system that always answered "not found" would also score 26 Right by these rules.
