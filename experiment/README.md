@@ -15,7 +15,7 @@ ABODA, https://github.com/kevinlin311tw/ABODA, from Lin et al., "Abandoned Objec
 
 ## What the check covers
 
-`app/ai/reply_check.py` blocks a reply that states a time, number, colour, kind of item or place that is not in the search result, or claims a handover or ownership, in English and Arabic. A blocked reply is replaced by the composed text, which is always in English.
+The runs and the first lie test used version 1 of the check, kept in `followup/reply_check_v1.py`. It blocks a reply that states a time, number, colour, kind of item or place that is not in the search result, or claims a handover or ownership, in English and Arabic. A blocked reply is replaced by the composed text, which is always in English.
 
 Places are matched from a short list (table, chair, floor, door, window and similar, plus left, right and centre). Whole areas such as "library", "cafeteria" or "office" are not on it, so an invented one gets through. Found on 26 December 2026, after the first run; left as it is so both runs test the same check.
 
@@ -40,3 +40,12 @@ Planned in `PLAN_2.md` (saved before they were run, apart from test C). Data, in
 - **Planted errors:** the check stopped 149 of 210 false replies of the kinds it is built for (71%), 172 of 300 of all kinds (57%), and 4 of 120 honest replies by mistake (3%). No reply was left out. The first, simpler test used six lies written by the same AI that built the check and gave a much higher figure, so use this one.
 - **Scoring:** two more AI scorers agreed with the first scores on 113 and 120 of 120 replies.
 - **Using the describer's own doubt (exploratory):** wrong answers fell from 26 to 10 (scorer A) and from 22 to 6 (scorer B) out of 60, with no right answer lost. Most became "not found".
+
+## The improved check
+
+Planned in `PLAN_3.md`. Version 2 (commit 4e4dcb4, kept in `followup/reply_check_v2.py`) was finished before the 420 new test replies in `followup/lie_test_2.jsonl` were read or run. No reply was left out.
+
+- Version 1 stopped 147 of 300 new false replies (49%). Version 2 stopped 264 (88%).
+- Version 1 wrongly stopped 9 of 120 honest replies (8%). Version 2 stopped 13 (11%): 1 of 60 in English and 12 of 60 in Arabic.
+
+The website uses version 2.1, which fixes those false alarms. It was changed after the test, so the numbers above do not describe it.
