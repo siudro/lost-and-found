@@ -47,3 +47,34 @@ def test_same_choice_every_time_and_at_most_sixteen():
     many = [moment(clip_time=f"{h:02d}-{m:02d}-00", camera=f"G{300 + h}") for h in range(9, 20) for m in range(0, 50, 5)]
     assert pick(many) == pick(list(reversed(many)))
     assert len(pick(many)) == 16
+
+
+def test_a_bag_that_stays():
+    m = {"end_frame": 3000}
+    bag = {5: [[2950, 0, 0, 300, 300], [3000, 100, 100, 160, 170]]}
+    pick = lambda frame, box: ([{"start_frame": frame, "tracks": [8, 9]}], bag | {9: [[frame, *box]]})  # noqa: E731
+    assert meva.stays(m, 5, [], bag)
+    assert not meva.stays(m, 5, *pick(3900, (102, 102, 160, 170)))      # taken after 30 s
+    assert meva.stays(m, 5, *pick(4900, (102, 102, 160, 170)))          # taken after a minute
+    assert meva.stays(m, 5, *pick(3900, (500, 500, 560, 570)))          # something else
+    assert not meva.stays(m, 5, [], {5: [[3000, 100, 100, 140, 190]]})  # too small to see
+    assert not meva.stays(m, 5, [], {})
+
+
+def test_put_down_clips_follow_the_plan(tmp_path, monkeypatch):
+    names = [f"2018-03-05.{h:02d}-{m:02d}-00.{h:02d}-{m + 5:02d}-00.school.G{300 + h}" for h in range(9, 20) for m in range(0, 50, 5)]
+    for name in names:
+        base = tmp_path / name
+        base.with_name(name + ".activities.yml").write_text(
+            "- {'act': {'act2': {'person_puts_down_object': 1.0}, 'timespan': [{'tsr0': [3000, 3030]}], 'actors': [{'id1': 1}, {'id1': 2}]}}\n"
+            "- {'act': {'act2': {'person_puts_down_object': 1.0}, 'timespan': [{'tsr0': [3000, 3030]}], 'actors': [{'id1': 3}, {'id1': 4}]}}\n")
+        base.with_name(name + ".types.yml").write_text(
+            "".join(f"- {{ types: {{ id1: {n} , cset3: {{ {kind}: 1.0 }} }} }}\n" for n, kind in ((1, "person"), (2, "bag"), (3, "person"), (4, "other"))))
+    monkeypatch.setattr(meva, "git", lambda *a, cwd: "- { geom: {id1: 2, ts0: 3030, g0: 10 10 90 90 } }\n")
+    first = [moment(clip_time="09-00-00", camera="G310")]
+    picked, counts = meva.choose_more(tmp_path, {n: n for n in names}, first)
+    assert counts["put-down labels"] == 2 * len(names) and counts["of a bag, with a public video"] == len(names)
+    assert len(picked) == 24 and {m["bag"] for m in picked} == {2}
+    assert sum(m["camera"] == "G310" for m in picked) <= 2
+    assert ("09-00-00") not in {m["time"] for m in picked}
+    assert len({(m["date"], m["time"]) for m in picked}) == 24
