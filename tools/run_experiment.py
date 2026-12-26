@@ -12,12 +12,20 @@
   carries on where it stopped and never asks an answered question twice.
 * If the AI gives no reply (no key, no connection, call limit) the run stops and
   nothing is saved for that question.
+
+    python tools/run_experiment.py --without-rules
+
+is the second experiment: the same questions and the same search results as the
+first run, but the AI is not told to stick to the facts. It reuses the first
+run's databases, stops if a search result differs, and saves separately. The
+website always keeps its rules.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import getpass
 import os
 import shutil
 import sys
@@ -31,6 +39,10 @@ VIDEO_TYPES = (".mov", ".mp4", ".m4v")
 FIELDS = ["No.", "Scene", "Question", "Reply before check", "Reply after check", "Changed by check",
           "Why it was blocked", "Route", "Facts given to the AI", "Model", "Prompt version", "Code version",
           "Clip start", "Asked at"]
+
+
+RESULTS = ROOT / "experiment" / "results"
+SECOND_PROMPT = ROOT / "experiment" / "prompt_without_rules.md"
 
 
 class NoAIReply(RuntimeError):
@@ -122,11 +134,36 @@ def code_version() -> str:
         return "unknown"
 
 
-def run(main, clips: Path, questions: list[dict], out: Path, only: set[int] | None = None) -> int:
+def saved_facts(path: Path) -> dict[int, str]:
+    """The search result each question got in the first run."""
+    if not path.exists():
+        raise SystemExit(f"{path} is missing. The second experiment needs the first one's results.")
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        return {int(r["No."]): r["Facts given to the AI"] for r in csv.DictReader(handle)}
+
+
+def save_prediction(path: Path) -> None:
+    """Ask for the prediction once, before any question is asked, and keep the time it was made."""
+    if path.exists():
+        return
+    print("\nBefore it starts, write your prediction, in one line."
+          "\nExample: I predict that without the rules, the check will stop about ... of the 60 replies.")
+    text = ""
+    while not text:
+        text = input("Your prediction: ").strip()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"{datetime.now(timezone.utc).isoformat(timespec='seconds')}\n{text}\n", encoding="utf-8")
+    print("Saved.\n")
+
+
+def run(main, clips: Path, questions: list[dict], out: Path, only: set[int] | None = None,
+        first: Path | None = None) -> int:
+    """``first`` is the first run's folder: reuse its databases and require the same search results."""
     from app.ai.prompts import load as load_prompt
     out.mkdir(parents=True, exist_ok=True)
     replies = out / "replies.csv"
     done, asked, version = answered(replies), 0, code_version()
+    expected = saved_facts(first / "replies.csv") if first else None
     for scene in sorted({q["scene"] for q in questions if only is None or q["scene"] in only}):
         waiting = [q for q in questions if q["scene"] == scene and q["no"] not in done]
         clip = find_clip(clips, scene)
@@ -135,20 +172,27 @@ def run(main, clips: Path, questions: list[dict], out: Path, only: set[int] | No
         if clip is None:
             print(f"scene {scene}: no clip yet, skipped")
             continue
-        db, start = prepare(main, clip, scene, out / "work")
+        work = (first or out) / "work"
+        if first and not (work / f"scene_{scene:02d}" / "start.txt").exists():
+            raise SystemExit(f"Clip {scene} was not processed in the first run, so the two runs can't be compared.")
+        db, start = prepare(main, clip, scene, work)
         now = start + timedelta(seconds=main.probe_duration(clip), minutes=45)
         with main.using_database(db):
             store = main.get_store()
             try:
                 for q in waiting:
                     r = ask(main, store, q["question"], now)
+                    if expected is not None and r["facts"] != expected.get(q["no"]):
+                        raise SystemExit(f"Question {q['no']} got a different search result from the first run, "
+                                         "so nothing was saved for it.")
                     save(replies, {
                         "No.": q["no"], "Scene": scene, "Question": q["question"],
                         "Reply before check": r["before"], "Reply after check": r["after"],
                         "Changed by check": "yes" if r["before"] != r["after"] else "no",
                         "Why it was blocked": r["blocked"], "Route": r["route"], "Facts given to the AI": r["facts"],
                         "Model": main.LLM.model,
-                        "Prompt version": load_prompt("chat_answer" if r["route"] == "search" else "chat_smalltalk")[0],
+                        "Prompt version": "without rules" if first else
+                        load_prompt("chat_answer" if r["route"] == "search" else "chat_smalltalk")[0],
                         "Code version": version, "Clip start": start.isoformat(),
                         "Asked at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     })
@@ -165,7 +209,8 @@ def main_cli() -> None:
     parser = argparse.ArgumentParser(description="Save FoundIt's replies before and after its check.")
     parser.add_argument("--clips", type=Path, default=ROOT / "experiment" / "clips")
     parser.add_argument("--questions", type=Path, default=ROOT / "experiment" / "questions.csv")
-    parser.add_argument("--out", type=Path, default=ROOT / "experiment" / "results")
+    parser.add_argument("--out", type=Path, default=None, help="default: experiment/results")
+    parser.add_argument("--without-rules", action="store_true", help="the second experiment")
     parser.add_argument("--scene", type=int, action="append", help="only this scene (can be repeated)")
     parser.add_argument("--max-calls", type=int, default=300, help="most AI calls in this run")
     args = parser.parse_args()
@@ -175,13 +220,31 @@ def main_cli() -> None:
         raise SystemExit(f"{args.questions} is missing. Download the Questions tab as CSV and save it there.")
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         raise SystemExit("FFmpeg is missing. Run: brew install ffmpeg   then run this again.")
+    first = RESULTS if args.without_rules else None
+    out = args.out or (RESULTS / "second" if first else RESULTS)
+    if first:
+        saved_facts(first / "replies.csv")  # stop now if the first run is missing
+        save_prediction(out / "prediction.txt")
+    if not os.environ.get("LLM_API_KEY", "").strip():
+        # Hidden, kept in memory for this run only, never saved.
+        os.environ["LLM_API_KEY"] = getpass.getpass(
+            "Paste your OpenAI key and press Enter (nothing shows while you paste): ").strip()
+    if not os.environ.get("SSL_CERT_FILE"):  # python.org's Python for Mac comes without certificates
+        try:
+            import certifi
+            os.environ["SSL_CERT_FILE"] = certifi.where()
+        except ImportError:
+            pass
     os.environ["FOUNDIT_BUILD_DEMOS"] = "0"
     import app.main as main
+    if first:
+        from app.ai import llm
+        llm.SEARCH_SYSTEM = lambda: SECOND_PROMPT.read_text(encoding="utf-8").strip()  # this process only
     if not main.LLM.enabled:
         raise SystemExit("No AI key found. Set LLM_API_KEY in this Terminal window first, then run this again.")
     main.LLM.daily_call_limit = args.max_calls
     try:
-        run(main, args.clips, read_questions(args.questions), args.out, set(args.scene) if args.scene else None)
+        run(main, args.clips, read_questions(args.questions), out, set(args.scene) if args.scene else None, first)
     except NoAIReply:
         raise SystemExit("\nStopped: the AI didn't reply (connection, key or call limit). Everything so far is saved. "
                          "Run the same command again to carry on.")
