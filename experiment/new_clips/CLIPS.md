@@ -35,3 +35,9 @@ In the order they were picked, by the rules in `PLAN_5.md`, from looking at the 
 | meva_17 | the bag does not stay; it is carried off within 10 seconds |
 
 Clip 1 and nine others were reached at meva_18, so meva_19 to meva_25 were not used.
+
+## Running it
+
+`python tools/run_new_clips.py` processes each clip once and asks each of the 60 questions twice. Answers go to `experiment/results/new_clips/replies.csv`, which is not committed to Git until it is scored.
+
+Decided before running it: when leaving out the doubted things does not change a question's search result, FoundIt gives the same reply again instead of asking the AI a second time. So any difference between the two versions comes from the search result, not from chance in the AI's wording.
